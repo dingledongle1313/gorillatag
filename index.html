@@ -158,7 +158,7 @@
             <button id="btn-lobbies" type="button" class="gtag-btn px-2.5 py-1.5 text-xs font-bold">Lobbies</button>
             <button id="btn-lowspec-hud" type="button" class="gtag-btn gtag-btn-slate px-2.5 py-1.5 text-xs font-bold">Low-Spec: OFF</button>
             <button id="btn-mode" type="button" class="gtag-btn gtag-btn-amber px-2.5 py-1.5 text-xs font-bold">Mode: Tag</button>
-            <button id="btn-pointer-lock" type="button" class="gtag-btn gtag-btn-slate px-2.5 py-1.5 text-xs font-bold hidden md:inline-block">Look (L)</button>
+            <button id="btn-pointer-lock" type="button" class="gtag-btn gtag-btn-slate px-2.5 py-1.5 text-xs font-bold hidden md:inline-block">Lock: ON (L)</button>
             <button id="btn-level-view" type="button" class="gtag-btn gtag-btn-slate px-2.5 py-1.5 text-xs font-bold">Level (R)</button>
             <button id="btn-respawn" type="button" class="gtag-btn gtag-btn-slate px-2.5 py-1.5 text-xs font-bold">Stump</button>
             <button id="btn-sound" type="button" class="gtag-btn gtag-btn-slate px-2.5 py-1.5 text-xs font-bold">🔊</button>
@@ -242,7 +242,7 @@
             <div class="p-3.5 sm:p-5 overflow-y-auto flex-1 space-y-3">
                 <div class="text-center">
                     <div class="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold uppercase tracking-widest mb-1">
-                        Forest &amp; City
+                        Forest, City &amp; Clouds
                     </div>
                     <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white drop-shadow">
                         GORILLA <span class="text-emerald-400">TAG</span> <span class="text-amber-400">3D</span>
@@ -324,7 +324,7 @@
                         <ul class="text-[11px] text-slate-200 space-y-1">
                             <li><span class="keycap mr-1">W</span><span class="keycap mx-1">S</span> Reach / Pull</li>
                             <li><span class="keycap look-active mr-1">A</span><span class="keycap look-active mx-1">D</span> Look</li>
-                            <li><span class="keycap fist-active mr-1">F</span> Fist / Grab</li>
+                            <li><span class="keycap fist-active mr-1">F</span> Fist / Grab / Glider</li>
                         </ul>
                     </div>
                     <div class="bg-slate-900/70 rounded-2xl p-2.5 border border-white/10">
@@ -332,7 +332,7 @@
                         <ul class="text-[11px] text-slate-200 space-y-1">
                             <li><span class="keycap mr-1">↑</span><span class="keycap mx-1">↓</span> Reach / Pull</li>
                             <li><span class="keycap look-active mr-1">←</span><span class="keycap look-active mx-1">→</span> Look</li>
-                            <li><span class="keycap fist-active mr-1">?</span> Fist / Grab</li>
+                            <li><span class="keycap fist-active mr-1">?</span> Fist / Grab / Glider</li>
                         </ul>
                     </div>
                 </div>
@@ -381,7 +381,7 @@
 
 <script>
 /* ============================================================================
- * GORILLA TAG 3D — CLASSIC FOREST + GORILLA CITY (SINGLE-FILE UMD + PEERJS)
+ * GORILLA TAG 3D — CLASSIC FOREST + GORILLA CITY + CLOUDS MAP (SINGLE-FILE)
  * ============================================================================ */
 (function () {
     'use strict';
@@ -392,7 +392,7 @@
     // 1. CONFIGURATION, COSMETICS CATALOG & GLOBAL STATE
     // ------------------------------------------------------------------------
     const CONFIG = {
-        GRAVITY: -24.5,
+        GRAVITY: -20,
         PLAYER_RADIUS: 0.62,
         HEAD_RADIUS: 0.48,
         EYE_HEIGHT: 0.92,
@@ -408,6 +408,34 @@
         WORLD_RADIUS: 45.3
     };
 
+    // Clouds Area Constants — Positioned 440 units out along -Z!
+    const CLOUDS = {
+        CX: 0.0,
+        CZ: -440.0,
+        FLOOR_Y: 20.0,
+        SPAWN_Y: 38.0,
+        WORLD_RADIUS: 68.5,
+        TUBE_RADIUS: 2.6,
+        TUBE_HEIGHT: 24.0,
+        TUBE_TELEPORT_REL_Y: 13.0,
+        // City Wind Tunnel (2nd-floor North Balcony Clouds Entry)
+        CITY_TUBE_X: -80.0,
+        CITY_TUBE_Z: -6.5,
+        CITY_TUBE_BASE_Y: 10.0, // initialized dynamically from cityFloorY + 6.3
+        // Clouds Wind Tunnel (identical shaft emerging in the Spawn Treehouse)
+        TUBE_X: 0.0,
+        TUBE_Z: -440.0,
+        TUBE_BASE_Y: 14.0, // 38.0 - 24.0 = 14.0 (exits flush at SPAWN_Y = 38.0)
+        // Seamless Return Chute (Clouds Spawn South Annex -> City Clouds Vestibule)
+        RET_CLOUDS_X: 0.0,
+        RET_CLOUDS_Z: -429.2,
+        RET_CLOUDS_BASE_Y: 22.0,
+        RET_CITY_X: -74.0,
+        RET_CITY_Z: -6.5,
+        RET_RADIUS: 2.15,
+        RET_HEIGHT: 16.0
+    };
+
     const FUR_COLORS = [
         { name: 'Forest Green', hex: '#22c55e' },
         { name: 'Cobalt Blue',  hex: '#3b82f6' },
@@ -419,7 +447,7 @@
         { name: 'Crimson Red',  hex: '#ef4444' }
     ];
 
-    const PUBLIC_LOBBIES = ['FOREST-1', 'FOREST-2', 'FOREST-3', 'TREEHOUSE'];
+    const PUBLIC_LOBBIES = ['FOREST-1', 'FOREST-2', 'FOREST-3', 'CLOUDS-1'];
     const SHINY_ROCKS_PER_WIN = 10;
     const STORAGE_KEY = 'gtag_forest_city_v2';
 
@@ -443,6 +471,7 @@
     let booted = false;
     let isRunning = false;
     let isPointerLocked = false;
+    let pointerLockEnabled = true;
     let isMouseDragging = false;
     let lastMouseX = 0;
     let lastMouseY = 0;
@@ -470,8 +499,29 @@
         return !!(pos && pos.x <= -30.2 && pos.x > -53.8 && pos.z >= 19.2 && pos.z <= 24.8);
     }
 
+    function isPositionInCityCloudsVestibule(pos) {
+        return !!(pos && pos.x <= -70.5 && pos.x >= -84.0 && pos.z >= -10.5 && pos.z <= 3.5);
+    }
+
     function isPositionInCitySafeZone(pos) {
-        return isPositionInCityPlaza(pos) || isPositionInCityTunnel(pos);
+        return isPositionInCityPlaza(pos) || isPositionInCityTunnel(pos) || isPositionInCityCloudsVestibule(pos);
+    }
+
+    function isPositionInCloudsArea(pos) {
+        return !!(pos && pos.z <= -250.0);
+    }
+
+    function isPositionInsideUpdraftShaft(pos) {
+        if (!pos) return false;
+        const dCity = Math.hypot(pos.x - CLOUDS.CITY_TUBE_X, pos.z - CLOUDS.CITY_TUBE_Z);
+        if (dCity <= CLOUDS.TUBE_RADIUS + 0.35 && pos.y >= CLOUDS.CITY_TUBE_BASE_Y - 0.5 && pos.y <= CLOUDS.CITY_TUBE_BASE_Y + CLOUDS.TUBE_HEIGHT - 1.2) {
+            return true;
+        }
+        const dCloud = Math.hypot(pos.x - CLOUDS.TUBE_X, pos.z - CLOUDS.TUBE_Z);
+        if (dCloud <= CLOUDS.TUBE_RADIUS + 0.35 && pos.y >= CLOUDS.TUBE_BASE_Y - 0.5 && pos.y <= CLOUDS.TUBE_BASE_Y + CLOUDS.TUBE_HEIGHT - 1.2) {
+            return true;
+        }
+        return false;
     }
 
     let cityFloorY = 3.5;
@@ -480,6 +530,20 @@
     let mirrorGorilla = null;
     let cityBalanceBoardMat = null;
     let cityBalanceBoardCanvas = null;
+
+    // Clouds Dynamic Elements (Fans, Wind Rings, Wind Zones, Gliders)
+    const windZones = [];
+    const animatedWindRings = [];
+    const spinningFans = [];
+    const hangGliders = [];
+    const cloudsLandmarks = [];
+    let windSoundCooldown = 0;
+    let currentFogFar = 118;
+    let currentFogNear = 36;
+    const _skyForestColor = new THREE.Color(0x7cc7f7);
+    const _skyCloudsColor = new THREE.Color(0x8cd9ff);
+    const _fogForestColor = new THREE.Color(0x8fd3f8);
+    const _fogCloudsColor = new THREE.Color(0xb8e7ff);
 
     let fpsFrames = 0;
     let fpsLastTime = performance.now();
@@ -504,7 +568,10 @@
         onGround: false,
         groundNormal: new THREE.Vector3(0, 1, 0),
         groundSlippery: false,
-        tagCooldown: 0
+        tagCooldown: 0,
+        teleportCooldown: 0,
+        activeGlider: null,
+        inWindStream: false
     };
 
     function enforceCameraUpright(yawVal, pitchVal) {
@@ -537,6 +604,7 @@
             grabCooldown: 0,
             slapCooldown: 0,
             heldShopItem: null,
+            heldGlider: null,
             mesh: null
         };
     }
@@ -824,9 +892,16 @@
             } catch (_) {}
         },
         playSlap(surfaceType, hard) {
-            if (surfaceType === 'grass') this.playTone(hard ? 130 : 110, 48, 0.08, 'sine', hard ? 0.16 : 0.11);
+            if (surfaceType === 'cloud') this.playTone(hard ? 160 : 125, 62, 0.11, 'sine', hard ? 0.13 : 0.09);
+            else if (surfaceType === 'grass') this.playTone(hard ? 130 : 110, 48, 0.08, 'sine', hard ? 0.16 : 0.11);
             else if (surfaceType === 'rock' || surfaceType === 'slide') this.playTone(hard ? 185 : 150, 55, 0.09, 'triangle', hard ? 0.18 : 0.12);
             else this.playTone(hard ? 220 : 175, 65, 0.09, 'triangle', hard ? 0.18 : 0.13);
+        },
+        playWindWhoosh(strong) {
+            this.playTone(strong ? 260 : 185, strong ? 440 : 280, 0.18, 'sine', strong ? 0.055 : 0.035);
+        },
+        playWindPaddle() {
+            this.playTone(215, 325, 0.09, 'sine', 0.05);
         },
         playGrab() { this.playTone(320, 480, 0.07, 'triangle', 0.13); },
         playTag(gotTagged) {
@@ -943,6 +1018,50 @@
             }
         }, 6, 3);
 
+        // Clouds Map Procedural Textures
+        const cloudFloorTex = makeProceduralTexture(32, 32, (ctx, w, h) => {
+            ctx.fillStyle = '#f8fbff'; ctx.fillRect(0, 0, w, h);
+            for (let y = 0; y < h; y += 8) for (let x = 0; x < w; x += 8) {
+                const r = Math.random();
+                ctx.fillStyle = r < 0.35 ? '#ffffff' : (r < 0.7 ? '#eef7ff' : '#dff0ff');
+                ctx.fillRect(x, y, 8, 8);
+            }
+        }, 20, 20);
+
+        const cloudGrassTex = makeProceduralTexture(32, 32, (ctx, w, h) => {
+            ctx.fillStyle = '#65b843'; ctx.fillRect(0, 0, w, h);
+            for (let y = 0; y < h; y += 4) for (let x = 0; x < w; x += 4) {
+                const r = Math.random();
+                ctx.fillStyle = r < 0.33 ? '#52a336' : (r < 0.66 ? '#74c74e' : '#84d45b');
+                ctx.fillRect(x, y, 4, 4);
+            }
+        }, 4, 4);
+
+        const cloudDirtTex = makeProceduralTexture(32, 32, (ctx, w, h) => {
+            ctx.fillStyle = '#9c6b43'; ctx.fillRect(0, 0, w, h);
+            for (let y = 0; y < h; y += 8) for (let x = 0; x < w; x += 8) {
+                const r = Math.random();
+                ctx.fillStyle = r < 0.35 ? '#855733' : (r < 0.7 ? '#a8744a' : '#734a2b');
+                ctx.fillRect(x, y, 8, 8);
+            }
+        }, 3, 3);
+
+        const windShaftTex = makeProceduralTexture(32, 64, (ctx, w, h) => {
+            ctx.fillStyle = '#d9f2ff'; ctx.fillRect(0, 0, w, h);
+            ctx.fillStyle = '#bae6fd'; ctx.fillRect(0, 0, w, 14); ctx.fillRect(0, 32, w, 14);
+            ctx.fillStyle = '#7dd3fc'; ctx.fillRect(0, 14, w, 3); ctx.fillRect(0, 46, w, 3);
+            ctx.fillStyle = '#e0f2fe'; ctx.fillRect(0, 0, 3, h); ctx.fillRect(16, 0, 2, h);
+        }, 1, 6);
+
+        const skyWoodTex = makeProceduralTexture(32, 32, (ctx, w, h) => {
+            ctx.fillStyle = '#c4915e'; ctx.fillRect(0, 0, w, h);
+            for (let y = 0; y < h; y += 8) {
+                ctx.fillStyle = y % 16 === 0 ? '#b6824f' : '#cf9c68';
+                ctx.fillRect(0, y, w, 7);
+                ctx.fillStyle = '#7a4f28'; ctx.fillRect(0, y + 7, w, 1);
+            }
+        }, 3, 3);
+
         materials.grass = new THREE.MeshLambertMaterial({ map: grassTex, flatShading: true });
         materials.bark = new THREE.MeshLambertMaterial({ map: barkTex, flatShading: true });
         materials.stumpInside = new THREE.MeshLambertMaterial({ color: 0x8b5e3c, flatShading: true });
@@ -973,6 +1092,23 @@
         materials.wizardPurple = new THREE.MeshLambertMaterial({ color: 0x7e22ce, flatShading: true });
         materials.crimson = new THREE.MeshLambertMaterial({ color: 0xdc2626, flatShading: true });
         materials.darkGlass = new THREE.MeshLambertMaterial({ color: 0x0f172a, flatShading: true });
+
+        // Clouds Map Materials
+        materials.cloudFloor = new THREE.MeshLambertMaterial({ map: cloudFloorTex, vertexColors: true, flatShading: true });
+        materials.cloudPuff = new THREE.MeshLambertMaterial({ color: 0xf5fbff, emissive: 0x1e3a5f, emissiveIntensity: 0.08, flatShading: true });
+        materials.cloudGrass = new THREE.MeshLambertMaterial({ map: cloudGrassTex, flatShading: true });
+        materials.cloudDirt = new THREE.MeshLambertMaterial({ map: cloudDirtTex, flatShading: true });
+        materials.skyWood = new THREE.MeshLambertMaterial({ map: skyWoodTex, flatShading: true });
+        materials.skyStone = new THREE.MeshLambertMaterial({ color: 0xf1f5f9, flatShading: true });
+        materials.brass = new THREE.MeshLambertMaterial({ color: 0xf59e0b, emissive: 0x451a03, flatShading: true });
+        materials.sail = new THREE.MeshLambertMaterial({ color: 0xfffbeb, side: THREE.DoubleSide, flatShading: true });
+        materials.shipHull = new THREE.MeshLambertMaterial({ color: 0x78350f, flatShading: true });
+        materials.gliderWing = new THREE.MeshLambertMaterial({ color: 0xf97316, side: THREE.DoubleSide, flatShading: true });
+        materials.gliderWingAlt = new THREE.MeshLambertMaterial({ color: 0x0ea5e9, side: THREE.DoubleSide, flatShading: true });
+        materials.windShaft = new THREE.MeshBasicMaterial({ map: windShaftTex });
+        materials.windRing = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.65, side: THREE.DoubleSide });
+        materials.windRingDown = new THREE.MeshBasicMaterial({ color: 0x86efac, transparent: true, opacity: 0.62, side: THREE.DoubleSide });
+        materials.windGeyser = new THREE.MeshBasicMaterial({ color: 0xbaf0ff, transparent: true, opacity: 0.24, side: THREE.DoubleSide });
     }
 
     // ------------------------------------------------------------------------
@@ -1026,6 +1162,22 @@
         return h;
     }
 
+    // Giant Cloud Floor Heightmap for the Clouds Area (440 units out)
+    function getCloudsFloorHeight(x, z) {
+        const dx = x - CLOUDS.CX;
+        const dz = z - CLOUDS.CZ;
+        const d = Math.hypot(dx, dz);
+        let h = CLOUDS.FLOOR_Y
+            + Math.sin(dx * 0.11) * Math.cos(dz * 0.11) * 1.25
+            + Math.sin((dx - dz) * 0.065) * 0.90
+            + Math.cos(d * 0.17) * 0.55;
+        if (d > 54.0) {
+            const rim = (d - 54.0) / 16.0;
+            h += rim * rim * 17.5;
+        }
+        return h;
+    }
+
     function addBoxCollider(cx, cy, cz, w, h, d, rotY = 0, type = 'wood', climbable = true) {
         boxColliders.push({
             cx, cy, cz, hx: w * 0.5, hy: h * 0.5, hz: d * 0.5,
@@ -1076,23 +1228,46 @@
         let bestType = 'grass', bestClimbable = false, bestSlippery = false;
         let bestPX = pos.x, bestPY = pos.y, bestPZ = pos.z;
 
-        // 1. Terrain Heightmap (skipped ONLY inside City Plaza or strictly inside the tunnel passageway)
-        const inCityOrTunnel = (pos.x < -52.5) || (pos.x < -29.0 && pos.z > 19.2 && pos.z < 24.8 && pos.y >= cityFloorY - 0.8);
-        if (!inCityOrTunnel) {
-            const groundY = getTerrainHeight(pos.x, pos.z);
-            const pen = (groundY + radius) - pos.y;
-            if (pen > 0) {
-                bestHit = true; maxPen = pen;
-                const eps = 0.45;
-                const nx = getTerrainHeight(pos.x - eps, pos.z) - getTerrainHeight(pos.x + eps, pos.z);
-                const ny = 2 * eps;
-                const nz = getTerrainHeight(pos.x, pos.z - eps) - getTerrainHeight(pos.x, pos.z + eps);
-                const nLen = Math.hypot(nx, ny, nz) || 1;
-                bestNX = nx / nLen; bestNY = ny / nLen; bestNZ = nz / nLen;
-                const dist = Math.hypot(pos.x, pos.z);
-                bestType = dist > 42 ? 'rock' : 'grass';
-                bestClimbable = dist > 41;
-                bestPX = pos.x; bestPY = groundY; bestPZ = pos.z;
+        // 1A. Giant Cloud Floor Heightmap (when in Clouds area, skipped strictly inside vertical shafts)
+        if (pos.z < -250.0) {
+            const insideUpTube = Math.hypot(pos.x - CLOUDS.TUBE_X, pos.z - CLOUDS.TUBE_Z) < CLOUDS.TUBE_RADIUS + 0.15;
+            const insideRetTube = Math.hypot(pos.x - CLOUDS.RET_CLOUDS_X, pos.z - CLOUDS.RET_CLOUDS_Z) < CLOUDS.RET_RADIUS + 0.15;
+            if (!insideUpTube && !insideRetTube) {
+                const cloudY = getCloudsFloorHeight(pos.x, pos.z);
+                const pen = (cloudY + radius) - pos.y;
+                if (pen > 0) {
+                    bestHit = true; maxPen = pen;
+                    const eps = 0.55;
+                    const nx = getCloudsFloorHeight(pos.x - eps, pos.z) - getCloudsFloorHeight(pos.x + eps, pos.z);
+                    const ny = 2 * eps;
+                    const nz = getCloudsFloorHeight(pos.x, pos.z - eps) - getCloudsFloorHeight(pos.x, pos.z + eps);
+                    const nLen = Math.hypot(nx, ny, nz) || 1;
+                    bestNX = nx / nLen; bestNY = ny / nLen; bestNZ = nz / nLen;
+                    const d = Math.hypot(pos.x - CLOUDS.CX, pos.z - CLOUDS.CZ);
+                    bestType = 'cloud';
+                    bestClimbable = d > 54.0;
+                    bestPX = pos.x; bestPY = cloudY; bestPZ = pos.z;
+                }
+            }
+        } else {
+            // 1B. Forest Terrain Heightmap (skipped ONLY inside City Plaza, City Vestibule, or Tunnel)
+            const inCityOrTunnel = (pos.x < -52.5) || (pos.x < -29.0 && pos.z > 19.2 && pos.z < 24.8 && pos.y >= cityFloorY - 0.8);
+            if (!inCityOrTunnel) {
+                const groundY = getTerrainHeight(pos.x, pos.z);
+                const pen = (groundY + radius) - pos.y;
+                if (pen > 0) {
+                    bestHit = true; maxPen = pen;
+                    const eps = 0.45;
+                    const nx = getTerrainHeight(pos.x - eps, pos.z) - getTerrainHeight(pos.x + eps, pos.z);
+                    const ny = 2 * eps;
+                    const nz = getTerrainHeight(pos.x, pos.z - eps) - getTerrainHeight(pos.x, pos.z + eps);
+                    const nLen = Math.hypot(nx, ny, nz) || 1;
+                    bestNX = nx / nLen; bestNY = ny / nLen; bestNZ = nz / nLen;
+                    const dist = Math.hypot(pos.x, pos.z);
+                    bestType = dist > 42 ? 'rock' : 'grass';
+                    bestClimbable = dist > 41;
+                    bestPX = pos.x; bestPY = groundY; bestPZ = pos.z;
+                }
             }
         }
 
@@ -1169,7 +1344,7 @@
             }
         }
 
-        // 4. Cylinder Colliders (Trees, Stump Floor & Gazebo Floor)
+        // 4. Cylinder Colliders (Trees, Stump Floor, Gazebo Floor & Floating Island Tops)
         for (let i = 0; i < cylinderColliders.length; i++) {
             const c = cylinderColliders[i];
             if (pos.y + radius < c.yMin || pos.y - radius > c.yMax) continue;
@@ -1239,7 +1414,7 @@
     }
 
     // ------------------------------------------------------------------------
-    // 5. FOREST MAP + SHEER ROCK TUNNEL + GORILLA CITY BUILDER
+    // 5. FOREST MAP + CITY + SEAMLESS WIND TUNNEL + CLOUDS MAP (440 UNITS OUT)
     // ------------------------------------------------------------------------
     function createSignMesh(w, h, bg, border, title, sub) {
         const c = document.createElement('canvas');
@@ -1291,9 +1466,11 @@
         }
 
         cityFloorY = STUMP_FLOOR_Y;
+        CLOUDS.CITY_TUBE_BASE_Y = cityFloorY + 6.3;
 
         buildTheStump(-24, 22);
         buildCityTunnelAndPlaza();
+        buildCloudsArea();
         buildCenterTreehouse(0, 0);
         buildGazebo(20, 20);
         buildSlideTower(-20, -18);
@@ -1448,28 +1625,49 @@
         backSign.rotation.y = -Math.PI / 2;
         scene.add(backSign);
 
-        // Enclosing City Skyline Walls
-        addStaticBox(cx, fy + 10.0, 2.0, 42.0, 20.0, 2.2, materials.cityTeal, 0, 'rock', true, true);
+        // Enclosing City Skyline Walls — North wall cleanly split around 2nd-floor Clouds Entrance at x = -80!
+        addStaticBox(-88.75, fy + 10.0, 2.0, 12.5, 20.0, 2.2, materials.cityTeal, 0, 'rock', true, true);
+        addStaticBox(-65.25, fy + 10.0, 2.0, 24.5, 20.0, 2.2, materials.cityTeal, 0, 'rock', true, true);
+        // Under-doorway & Over-doorway lintel for Clouds 2nd-floor archway (x: -82.5 .. -77.5, y: fy+6.3 .. fy+11.2)
+        addStaticBox(-80.0, fy + 3.15, 2.0, 5.0, 6.3, 2.2, materials.cityTeal, 0, 'rock', true, true);
+        addStaticBox(-80.0, fy + 15.6, 2.0, 5.0, 8.8, 2.2, materials.cityTeal, 0, 'rock', true, true);
+
         addStaticBox(cx, fy + 10.0, 42.0, 42.0, 20.0, 2.2, materials.citySlate, 0, 'rock', true, true);
         addStaticBox(-95.0, fy + 10.5, cz, 2.4, 21.0, 42.0, materials.cityBrick, 0, 'rock', true, true);
 
         for (let wx = -89; wx <= -61; wx += 7) {
             [5.0, 9.5, 14.0].forEach(wy => {
-                const winN = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 0.25), materials.cityWindow);
-                winN.position.set(wx, fy + wy, 3.18);
+                // Skip North window intersecting the 2nd-floor Clouds doorway
+                if (!(wx === -82 && (wy === 9.5 || wy === 5.0))) {
+                    const winN = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 0.25), materials.cityWindow);
+                    winN.position.set(wx, fy + wy, 3.18);
+                    scene.add(winN);
+                }
                 const winS = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 0.25), materials.cityWindow);
                 winS.position.set(wx, fy + wy, 40.82);
-                scene.add(winN, winS);
+                scene.add(winS);
             });
         }
 
-        // Climbable Parkour Balconies + Walkable 3D Sloped Ramps
+        // Climbable Parkour Balconies + Walkable 3D Sloped Ramps (leading right up to the Clouds Entrance!)
         addStaticBox(-67, fy + 3.2, 4.8, 9.0, 0.6, 3.4, materials.cityCream, 0, 'rock', true, true);
         addRampMeshAndCollider(new THREE.Vector3(-58.2, fy - 0.05, 4.8), new THREE.Vector3(-62.6, fy + 3.2, 4.8), 2.4, 0.35, materials.planks, 'wood', false);
         addStaticBox(-80, fy + 6.0, 4.8, 9.0, 0.6, 3.4, materials.cityCream, 0, 'rock', true, true);
         addRampMeshAndCollider(new THREE.Vector3(-71.4, fy + 3.2, 4.8), new THREE.Vector3(-75.6, fy + 6.0, 4.8), 2.2, 0.35, materials.planks, 'wood', false);
         addStaticBox(-69, fy + 3.2, 39.2, 10.0, 0.6, 3.4, materials.cityCream, 0, 'rock', true, true);
         addRampMeshAndCollider(new THREE.Vector3(-59.5, fy - 0.05, 39.2), new THREE.Vector3(-64.2, fy + 3.2, 39.2), 2.4, 0.35, materials.planks, 'wood', false);
+
+        // Glowing Signs guiding players up to the Clouds Wind Tunnel
+        const cloudsRampSign = createSignMesh(4.2, 1.15, '#0c4a6e', '#7dd3fc', '☁️ CLOUDS ↑', '2ND FLOOR');
+        cloudsRampSign.position.set(-64.0, fy + 5.3, 3.22);
+        scene.add(cloudsRampSign);
+
+        const cloudsArchSign = createSignMesh(4.6, 1.25, '#0284c7', '#e0f2fe', '☁️ CLOUDS', 'WIND TUNNEL');
+        cloudsArchSign.position.set(-80.0, fy + 12.15, 3.22);
+        scene.add(cloudsArchSign);
+
+        // Build the City-side Clouds Entry Vestibule + Vertical Updraft Wind Tunnel + Return Chute
+        buildCityCloudsWindTunnel();
 
         // 3. CENTRAL SPINNING SHINY ROCK FOUNTAIN
         addStaticBox(-71.0, fy + 0.55, 22.0, 5.8, 1.1, 5.8, materials.cityCream, 0, 'rock', true, true);
@@ -1499,7 +1697,6 @@
         shopBanner.rotation.y = Math.PI / 2;
         scene.add(shopBanner);
 
-        // Glowing Checkout Line Threshold along the front edge of the shop (x = -84.55)
         const checkoutStrip = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.06, 23.4), materials.neonCyan);
         checkoutStrip.position.set(-84.55, fy + 0.14, 22.0);
         scene.add(checkoutStrip);
@@ -1560,6 +1757,1004 @@
 
         // 5. Live Try-On Mirror Gorilla outside the Store
         buildMirrorGorilla(-81.5, fy, 12.5);
+    }
+
+    // ------------------------------------------------------------------------
+    // 5B. SEAMLESS VERTICAL WIND TUNNEL BUILDER (SHARED BY CITY & CLOUDS!)
+    // ------------------------------------------------------------------------
+    function buildIdenticalWindShaft(cx, baseY, cz, radius, height, doorAngle = null, isDownward = false) {
+        const sides = 12;
+        const panelW = 2 * radius * Math.tan(Math.PI / sides) + 0.18;
+        const wallThick = 0.55;
+        const doorH = 4.9;
+
+        for (let i = 0; i < sides; i++) {
+            const ang = (i / sides) * Math.PI * 2;
+            const px = cx + Math.cos(ang) * (radius + wallThick * 0.5);
+            const pz = cz + Math.sin(ang) * (radius + wallThick * 0.5);
+            const rotY = -ang + Math.PI / 2;
+
+            let hasDoor = false;
+            if (doorAngle !== null) {
+                const diff = Math.abs(Math.atan2(Math.sin(ang - doorAngle), Math.cos(ang - doorAngle)));
+                if (diff < 0.62) hasDoor = true;
+            }
+
+            if (hasDoor) {
+                // Only build the upper enclosed section above the doorway
+                const upperH = height - doorH;
+                addStaticBox(px, baseY + doorH + upperH * 0.5, pz, panelW, upperH, wallThick, materials.windShaft, rotY, 'rock', false, true);
+            } else {
+                addStaticBox(px, baseY + height * 0.5, pz, panelW, height, wallThick, materials.windShaft, rotY, 'rock', false, true);
+            }
+        }
+
+        // Brass decorative top & bottom collars (identical at both ends)
+        const topRim = new THREE.Mesh(new THREE.TorusGeometry(radius + 0.15, 0.24, 6, 16), materials.brass);
+        topRim.rotation.x = Math.PI / 2;
+        topRim.position.set(cx, baseY + height, cz);
+        scene.add(topRim);
+
+        // Spinning Updraft / Cushion Fan beneath translucent grate floor at baseY
+        addStaticBox(cx, baseY - 0.35, cz, radius * 2.1, 0.7, radius * 2.1, materials.citySlate, 0, 'rock', false, true);
+
+        const fanGroup = new THREE.Group();
+        fanGroup.position.set(cx, baseY + 0.08, cz);
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.22, 8), materials.brass);
+        fanGroup.add(hub);
+        for (let b = 0; b < 6; b++) {
+            const blade = new THREE.Mesh(new THREE.BoxGeometry(radius * 0.85, 0.08, 0.42), materials.skyStone);
+            const ba = (b / 6) * Math.PI * 2;
+            blade.position.set(Math.cos(ba) * (radius * 0.44), 0, Math.sin(ba) * (radius * 0.44));
+            blade.rotation.y = -ba;
+            blade.rotation.x = 0.22;
+            fanGroup.add(blade);
+        }
+        scene.add(fanGroup);
+        spinningFans.push({ mesh: fanGroup, axis: 'y', speed: isDownward ? -3.8 : 7.5 });
+
+        // Synchronized Animated Wind Rings (global time phase so City & Clouds match 100%!)
+        const ringCount = 8;
+        const ringMat = isDownward ? materials.windRingDown : materials.windRing;
+        for (let r = 0; r < ringCount; r++) {
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(radius - 0.38, 0.09, 6, 16), ringMat);
+            ring.rotation.x = Math.PI / 2;
+            ring.position.set(cx, baseY + (r / ringCount) * height, cz);
+            scene.add(ring);
+            animatedWindRings.push({
+                mesh: ring,
+                baseY,
+                height,
+                phase: r / ringCount,
+                speed: isDownward ? -0.45 : 0.68
+            });
+        }
+    }
+
+    function buildCityCloudsWindTunnel() {
+        const floorY = CLOUDS.CITY_TUBE_BASE_Y;
+
+        // Bright Sky Vestibule connecting City Balcony 2 (z = 3.1) to Updraft Wind Tunnel (z = -6.5) & Return Chute (x = -74.0)
+        addStaticBox(-77.4, floorY - 0.3, -2.2, 11.4, 0.6, 10.6, materials.cityCream, 0, 'rock', false, true);
+        addStaticBox(-77.4, floorY + 5.1, -1.6, 11.4, 0.6, 5.4, materials.cityCream, 0, 'rock', false, true);
+        // Vestibule West & East enclosing walls
+        addStaticBox(-83.0, floorY + 2.6, -2.8, 0.7, 5.8, 10.0, materials.cityTeal, 0, 'rock', false, true);
+        addStaticBox(-71.6, floorY + 2.6, -2.8, 0.7, 5.8, 10.0, materials.cityTeal, 0, 'rock', false, true);
+        // Divider pillar between Updraft Tunnel & Return Chute
+        addStaticBox(-76.9, floorY + 2.6, -4.4, 0.7, 5.2, 3.2, materials.cityTeal, 0, 'rock', false, true);
+
+        // City Updraft Wind Tunnel (doorway facing +Z = Math.PI/2 toward the vestibule!)
+        buildIdenticalWindShaft(CLOUDS.CITY_TUBE_X, floorY, CLOUDS.CITY_TUBE_Z, CLOUDS.TUBE_RADIUS, CLOUDS.TUBE_HEIGHT, Math.PI / 2, false);
+
+        // City Return Landing Chute (doorway facing +Z = Math.PI/2 into the vestibule!)
+        buildIdenticalWindShaft(CLOUDS.RET_CITY_X, floorY, CLOUDS.RET_CITY_Z, CLOUDS.RET_RADIUS, CLOUDS.RET_HEIGHT, Math.PI / 2, true);
+
+        const retLabel = createSignMesh(3.2, 0.9, '#052e16', '#86efac', '↓ ARRIVAL', 'FROM CLOUDS');
+        retLabel.position.set(CLOUDS.RET_CITY_X, floorY + 4.2, -3.55);
+        scene.add(retLabel);
+
+        // Updraft Wind Zone inside the City Shaft
+        windZones.push({
+            kind: 'vertical',
+            x: CLOUDS.CITY_TUBE_X,
+            z: CLOUDS.CITY_TUBE_Z,
+            yMin: floorY - 0.5,
+            yMax: floorY + CLOUDS.TUBE_HEIGHT + 2.0,
+            radius: CLOUDS.TUBE_RADIUS + 0.15,
+            targetVy: 16.0,
+            accel: 46.0,
+            centerPull: 4.5,
+            isMainTunnel: true
+        });
+
+        // Soft Cushion Zone at bottom of City Return Chute
+        windZones.push({
+            kind: 'cushion',
+            x: CLOUDS.RET_CITY_X,
+            z: CLOUDS.RET_CITY_Z,
+            yMin: floorY - 0.5,
+            yMax: floorY + CLOUDS.RET_HEIGHT,
+            radius: CLOUDS.RET_RADIUS + 0.2,
+            maxFallSpeed: -5.8
+        });
+    }
+
+    // ------------------------------------------------------------------------
+    // 5C. THE CLOUDS AREA (440 UNITS OUT — IDENTICAL TO ORIGINAL GORILLA TAG!)
+    // ------------------------------------------------------------------------
+    function buildFloatingIsland(ix, topY, iz, radius, depth, hasTree = false) {
+        // Lush green top disk (walkable & climbable cylinder collider)
+        const grassThick = 1.15;
+        const grassMesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 0.96, grassThick, 10), materials.cloudGrass);
+        grassMesh.position.set(ix, topY - grassThick * 0.5, iz);
+        grassMesh.castShadow = !lowSpecMode;
+        grassMesh.receiveShadow = !lowSpecMode;
+        scene.add(grassMesh);
+        addCylinderCollider(ix, iz, topY - grassThick, topY, radius, 'grass', true);
+
+        // Tapered low-poly floating dirt/rock underside cone
+        const coneMesh = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.94, depth, 9), materials.cloudDirt);
+        coneMesh.rotation.x = Math.PI;
+        coneMesh.position.set(ix, topY - grassThick - depth * 0.5, iz);
+        coneMesh.castShadow = !lowSpecMode;
+        scene.add(coneMesh);
+
+        // Small decorative bush/rock accents on edge
+        if (hasTree) {
+            const tH = 8.5;
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, tH, 6), materials.bark);
+            trunk.position.set(ix + radius * 0.35, topY + tH * 0.5, iz - radius * 0.25);
+            scene.add(trunk);
+            addCylinderCollider(ix + radius * 0.35, iz - radius * 0.25, topY, topY + tH, 0.62, 'wood', true);
+
+            const foliage = new THREE.Mesh(new THREE.DodecahedronGeometry(2.6, 0), materials.leaves);
+            foliage.position.set(ix + radius * 0.35, topY + tH + 1.1, iz - radius * 0.25);
+            scene.add(foliage);
+        }
+    }
+
+    function buildUpdraftGeyser(gx, gz, height = 30.0, radius = 3.2) {
+        const baseY = getCloudsFloorHeight(gx, gz) - 0.3;
+
+        // Brass/cloud base ring nestled in the Giant Cloud Floor
+        const baseRing = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.35, 6, 14), materials.brass);
+        baseRing.rotation.x = Math.PI / 2;
+        baseRing.position.set(gx, baseY + 0.5, gz);
+        scene.add(baseRing);
+
+        // Translucent shimmering air column
+        const colMesh = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.78, radius * 0.95, height, 10, 1, true), materials.windGeyser);
+        colMesh.position.set(gx, baseY + height * 0.5, gz);
+        scene.add(colMesh);
+
+        // Rising animated wind rings
+        for (let r = 0; r < 6; r++) {
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.72, 0.08, 5, 14), materials.windRing);
+            ring.rotation.x = Math.PI / 2;
+            ring.position.set(gx, baseY + (r / 6) * height, gz);
+            scene.add(ring);
+            animatedWindRings.push({
+                mesh: ring,
+                baseY,
+                height,
+                phase: r / 6,
+                speed: 0.52
+            });
+        }
+
+        windZones.push({
+            kind: 'vertical',
+            x: gx,
+            z: gz,
+            yMin: baseY - 0.5,
+            yMax: baseY + height + 1.5,
+            radius: radius + 0.3,
+            targetVy: 15.5,
+            accel: 42.0,
+            centerPull: 2.2,
+            isMainTunnel: false
+        });
+    }
+
+    function buildHorizontalWindRing(x, y, z, dirX, dirY, dirZ, radius = 3.4, length = 18.0, force = 34.0) {
+        const dir = new THREE.Vector3(dirX, dirY, dirZ).normalize();
+        const center = new THREE.Vector3(x, y, z);
+
+        // Golden Brass Booster Ring + Spinning Fan Rim
+        const ringGroup = new THREE.Group();
+        ringGroup.position.copy(center);
+        ringGroup.lookAt(center.clone().add(dir));
+
+        const outerTorus = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.32, 7, 16), materials.brass);
+        const innerGlow = new THREE.Mesh(new THREE.TorusGeometry(radius - 0.42, 0.12, 6, 16), materials.neonCyan);
+        ringGroup.add(outerTorus, innerGlow);
+        scene.add(ringGroup);
+
+        // Translucent directional wind stream cones ahead of the ring
+        for (let k = 1; k <= 3; k++) {
+            const streamRing = new THREE.Mesh(new THREE.TorusGeometry(radius * (0.85 - k * 0.1), 0.09, 5, 14), materials.windRing);
+            streamRing.position.copy(center).addScaledVector(dir, k * (length * 0.25));
+            streamRing.lookAt(streamRing.position.clone().add(dir));
+            scene.add(streamRing);
+        }
+
+        windZones.push({
+            kind: 'directional',
+            origin: center,
+            dir,
+            radius: radius + 0.4,
+            length,
+            force
+        });
+    }
+
+    function createHangGlider(x, y, z, yaw = 0, altColor = false) {
+        const group = new THREE.Group();
+
+        // Classic Gorilla Tag Clouds Triangular Hang Glider Wing
+        const wingShape = new THREE.Shape();
+        wingShape.moveTo(0, 1.35);
+        wingShape.lineTo(-2.1, -0.95);
+        wingShape.lineTo(0, -0.52);
+        wingShape.lineTo(2.1, -0.95);
+        wingShape.closePath();
+
+        const wingGeo = new THREE.ShapeGeometry(wingShape);
+        wingGeo.rotateX(-Math.PI / 2);
+        const wing = new THREE.Mesh(wingGeo, altColor ? materials.gliderWingAlt : materials.gliderWing);
+        wing.position.y = 0.58;
+        group.add(wing);
+
+        // Wooden Center Keel & Crossbar Spars
+        const keel = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 2.05), materials.skyWood);
+        keel.position.set(0, 0.54, 0.18);
+        const cross = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.09, 0.09), materials.skyWood);
+        cross.position.set(0, 0.54, -0.35);
+        group.add(keel, cross);
+
+        // Hanging A-Frame Control Bar (where player's hands grab!)
+        const leftStrut = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 0.08), materials.brass);
+        leftStrut.position.set(-0.55, 0.22, 0.1);
+        leftStrut.rotation.z = -0.35;
+        const rightStrut = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 0.08), materials.brass);
+        rightStrut.position.set(0.55, 0.22, 0.1);
+        rightStrut.rotation.z = 0.35;
+        const gripBar = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.11, 0.11), materials.neonCyan);
+        gripBar.position.set(0, -0.08, 0.1);
+        group.add(leftStrut, rightStrut, gripBar);
+
+        group.position.set(x, y, z);
+        group.rotation.y = yaw;
+        scene.add(group);
+
+        // Wooden launch stand beneath the glider
+        addStaticBox(x, y - 0.52, z, 1.5, 0.22, 1.5, materials.skyWood, yaw, 'wood', false, true);
+
+        hangGliders.push({
+            mesh: group,
+            homePos: new THREE.Vector3(x, y, z),
+            homeYaw: yaw,
+            pos: new THREE.Vector3(x, y, z),
+            vel: new THREE.Vector3(),
+            yaw,
+            bank: 0,
+            holderArms: [],
+            idleTimer: 0
+        });
+    }
+
+    function buildGiantCloudFloor() {
+        const segs = lowSpecMode ? 44 : 68;
+        const cloudGeo = new THREE.PlaneGeometry(162, 162, segs, segs);
+        cloudGeo.rotateX(-Math.PI / 2);
+
+        const posAttr = cloudGeo.attributes.position;
+        const colors = new Float32Array(posAttr.count * 3);
+        const topWhite = new THREE.Color('#ffffff');
+        const midTint = new THREE.Color('#e8f6ff');
+        const valleyBlue = new THREE.Color('#cbe8ff');
+
+        for (let i = 0; i < posAttr.count; i++) {
+            const lx = posAttr.getX(i);
+            const lz = posAttr.getZ(i);
+            const wx = CLOUDS.CX + lx;
+            const wz = CLOUDS.CZ + lz;
+            let wy = getCloudsFloorHeight(wx, wz);
+            // Dip vertices hidden inside the vertical wind tunnel shaft so the cloud plane never slices through the shaft
+            if (Math.hypot(lx, lz) < CLOUDS.TUBE_RADIUS + 0.85) {
+                wy = CLOUDS.TUBE_BASE_Y - 1.2;
+            }
+            posAttr.setY(i, wy);
+
+            const hDiff = wy - CLOUDS.FLOOR_Y;
+            const col = hDiff > 1.0 ? topWhite : (hDiff > -0.4 ? midTint : valleyBlue);
+            colors[i * 3] = col.r;
+            colors[i * 3 + 1] = col.g;
+            colors[i * 3 + 2] = col.b;
+        }
+        cloudGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        cloudGeo.computeVertexNormals();
+
+        const giantCloudMesh = new THREE.Mesh(cloudGeo, materials.cloudFloor);
+        giantCloudMesh.position.set(CLOUDS.CX, 0, CLOUDS.CZ);
+        giantCloudMesh.receiveShadow = !lowSpecMode;
+        scene.add(giantCloudMesh);
+
+        // Huge billowing cloud-underbelly layer beneath the giant cloud floor
+        const underbelly = new THREE.Mesh(new THREE.CylinderGeometry(74, 52, 14, 16), materials.cloudPuff);
+        underbelly.position.set(CLOUDS.CX, CLOUDS.FLOOR_Y - 8.5, CLOUDS.CZ);
+        scene.add(underbelly);
+
+        // Massive puffy perimeter cloud rim boulders circling the giant cloud arena
+        const rimCount = lowSpecMode ? 18 : 26;
+        for (let i = 0; i < rimCount; i++) {
+            const ang = (i / rimCount) * Math.PI * 2;
+            const dist = 63 + (i % 3) * 3.5;
+            const rx = CLOUDS.CX + Math.cos(ang) * dist;
+            const rz = CLOUDS.CZ + Math.sin(ang) * dist;
+            const ry = CLOUDS.FLOOR_Y + 6.5 + (i % 4) * 3.2;
+            const puffR = 9.5 + (i % 3) * 2.8;
+            const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(puffR, 1), materials.cloudPuff);
+            puff.scale.set(1.25, 0.82, 1.15);
+            puff.position.set(rx, ry, rz);
+            scene.add(puff);
+        }
+
+        // Soft sculpted cloud pillow mounds scattered across the giant cloud floor
+        const moundSpecs = [
+            [-14, -422, 4.6], [15, -420, 5.2], [-34, -442, 5.8], [36, -432, 5.0],
+            [-16, -468, 5.4], [14, -464, 4.8], [-42, -468, 6.2], [40, -468, 5.6]
+        ];
+        moundSpecs.forEach(([mx, mz, mr]) => {
+            const my = getCloudsFloorHeight(mx, mz);
+            const mound = new THREE.Mesh(new THREE.DodecahedronGeometry(mr, 1), materials.cloudPuff);
+            mound.scale.set(1.3, 0.55, 1.3);
+            mound.position.set(mx, my + mr * 0.16, mz);
+            mound.receiveShadow = !lowSpecMode;
+            scene.add(mound);
+            addCylinderCollider(mx, mz, my - 1.0, my + mr * 0.45, mr * 0.92, 'cloud', true);
+        });
+    }
+
+    function buildCloudsSpawnTreehouse() {
+        const sx = CLOUDS.TUBE_X;
+        const sz = CLOUDS.TUBE_Z;
+        const deckY = CLOUDS.SPAWN_Y;
+
+        // Identical Vertical Updraft Wind Tunnel rising up from the Giant Cloud Floor into the center of the Spawn Treehouse!
+        buildIdenticalWindShaft(sx, CLOUDS.TUBE_BASE_Y, sz, CLOUDS.TUBE_RADIUS, CLOUDS.TUBE_HEIGHT, null, false);
+
+        // Matching Updraft Wind Zone inside the Clouds Shaft (with extra exit pop above deckY - 1.2)
+        windZones.push({
+            kind: 'vertical',
+            x: sx,
+            z: sz,
+            yMin: CLOUDS.TUBE_BASE_Y - 0.5,
+            yMax: deckY + 2.6,
+            radius: CLOUDS.TUBE_RADIUS + 0.15,
+            targetVy: 16.0,
+            accel: 46.0,
+            centerPull: 4.5,
+            isMainTunnel: true,
+            exitPopY: deckY - 0.8
+        });
+
+        // Floating Island Collar framing the Spawn Treehouse beneath the deck (open center for wind tunnel!)
+        const collarMesh = new THREE.Mesh(new THREE.TorusGeometry(6.8, 2.35, 6, 12), materials.cloudDirt);
+        collarMesh.rotation.x = Math.PI / 2;
+        collarMesh.position.set(sx, deckY - 2.3, sz);
+        scene.add(collarMesh);
+
+        // 4 Wooden Deck Slabs cleanly framing the open 5.6 x 5.6 Wind Tunnel Exit Hole!
+        addStaticBox(sx, deckY - 0.28, sz - 5.4, 16.0, 0.56, 5.2, materials.skyWood, 0, 'wood', true, true); // North Deck
+        addStaticBox(sx, deckY - 0.28, sz + 5.4, 16.0, 0.56, 5.2, materials.skyWood, 0, 'wood', true, true); // South Deck
+        addStaticBox(sx - 5.4, deckY - 0.28, sz, 5.2, 0.56, 5.6, materials.skyWood, 0, 'wood', true, true); // West Deck
+        addStaticBox(sx + 5.4, deckY - 0.28, sz, 5.2, 0.56, 5.6, materials.skyWood, 0, 'wood', true, true); // East Deck
+
+        // 4 Tall Treehouse Corner Posts + Airy Slanted Canopy Roof (leaves center skylight open!)
+        [[-7.2, -7.2], [7.2, -7.2], [-7.2, 7.2], [7.2, 7.2]].forEach(([ox, oz]) => {
+            addStaticBox(sx + ox, deckY + 3.4, sz + oz, 0.65, 6.8, 0.65, materials.bark, 0, 'wood', true, true);
+        });
+        addStaticBox(sx, deckY + 6.9, sz - 5.8, 15.6, 0.55, 3.6, materials.roof, 0, 'wood', true, true);
+        addStaticBox(sx, deckY + 6.9, sz + 5.8, 15.6, 0.55, 3.6, materials.roof, 0, 'wood', true, true);
+        addStaticBox(sx - 6.0, deckY + 6.9, sz, 3.4, 0.55, 8.2, materials.roof, 0, 'wood', true, true);
+        addStaticBox(sx + 6.0, deckY + 6.9, sz, 3.4, 0.55, 8.2, materials.roof, 0, 'wood', true, true);
+
+        const welcomeSign = createSignMesh(5.6, 1.4, '#0284c7', '#fde047', '☁️ WELCOME TO CLOUDS', 'GRAB GLIDERS WITH F / ?');
+        welcomeSign.position.set(sx, deckY + 5.3, sz - 7.1);
+        scene.add(welcomeSign);
+
+        // North Glider Launch Ramp overlooking the entire Clouds Map!
+        addRampMeshAndCollider(
+            new THREE.Vector3(sx, deckY - 0.1, sz - 7.8),
+            new THREE.Vector3(sx, deckY + 1.4, sz - 13.8),
+            3.8, 0.4, materials.skyWood, 'wood', false
+        );
+        createHangGlider(sx, deckY + 2.35, sz - 12.2, 0, false);
+
+        // South Annex Deck holding the Return Chute ("BACK TO CITY")
+        const rx = CLOUDS.RET_CLOUDS_X;
+        const rz = CLOUDS.RET_CLOUDS_Z;
+        addStaticBox(rx - 3.6, deckY - 0.28, rz, 2.8, 0.56, 5.6, materials.skyWood, 0, 'wood', true, true);
+        addStaticBox(rx + 3.6, deckY - 0.28, rz, 2.8, 0.56, 5.6, materials.skyWood, 0, 'wood', true, true);
+        addStaticBox(rx, deckY - 0.28, rz + 3.6, 10.0, 0.56, 2.6, materials.skyWood, 0, 'wood', true, true);
+
+        buildIdenticalWindShaft(rx, CLOUDS.RET_CLOUDS_BASE_Y, rz, CLOUDS.RET_RADIUS, CLOUDS.RET_HEIGHT, null, true);
+
+        const cityRetSign = createSignMesh(4.6, 1.2, '#052e16', '#4ade80', '🏙️ BACK TO CITY', 'DROP INTO CHUTE');
+        cityRetSign.position.set(rx, deckY + 3.6, rz + 3.8);
+        cityRetSign.rotation.y = Math.PI;
+        scene.add(cityRetSign);
+    }
+
+    function buildCloudsStairFlight(x, y0, z0, y1, z1, width = 3.6, stepCount = 14) {
+        // Smooth climbable wooden ramp beneath the treads so players glide up without snagging
+        const p0 = new THREE.Vector3(x, y0 - 0.14, z0);
+        const p1 = new THREE.Vector3(x, y1 - 0.18, z1);
+        addRampMeshAndCollider(p0, p1, width, 0.36, materials.skyWood, 'wood', false);
+
+        // Low-poly wooden stair treads aligned cleanly along the ramp surface
+        const runZ = z1 - z0;
+        const riseY = y1 - y0;
+        const stepDepth = Math.abs(runZ) / stepCount + 0.12;
+        const stepHeight = Math.abs(riseY) / stepCount + 0.12;
+        for (let i = 0; i < stepCount; i++) {
+            const tCenter = (i + 0.5) / stepCount;
+            const stepTopY = y0 + ((i + 0.65) / stepCount) * riseY;
+            const sz = z0 + runZ * tCenter;
+            addStaticBox(x, stepTopY - stepHeight * 0.5, sz, width - 0.08, stepHeight, stepDepth, materials.skyWood, 0, 'wood', false, false);
+        }
+
+        // Climbable wooden handrails & side posts flanking both sides of the flight
+        const railOffsetX = width * 0.5 + 0.08;
+        [-railOffsetX, railOffsetX].forEach(ox => {
+            addRampMeshAndCollider(
+                new THREE.Vector3(x + ox, y0 + 1.05, z0),
+                new THREE.Vector3(x + ox, y1 + 1.05, z1),
+                0.20, 0.20, materials.bark, 'wood', false
+            );
+            for (let p = 0; p <= 3; p++) {
+                const t = p / 3;
+                const py = y0 + riseY * t;
+                const pz = z0 + runZ * t;
+                addStaticBox(x + ox, py + 0.52, pz, 0.22, 1.08, 0.22, materials.bark, 0, 'wood', true, true);
+            }
+        });
+    }
+
+    function buildCloudsReturnStairs() {
+        const deckY = CLOUDS.SPAWN_Y;
+        const laneWestX = -3.0;
+        const laneEastX = 3.0;
+        const zSouth = -409.8;
+        const zNorth = -420.5;
+
+        // Ground entry height anchored directly into the Giant Cloud Floor
+        const groundY = getCloudsFloorHeight(laneWestX, -407.6);
+        const y0 = groundY + 0.35;
+        const y1 = y0 + (deckY - y0) / 3;
+        const y2 = y0 + ((deckY - y0) * 2) / 3;
+
+        // 1. Entry Platform anchored into the Cloud Floor + gentle step-on ramp
+        addStaticBox(laneWestX, y0 - 1.5, -407.9, 4.4, 3.0, 4.0, materials.skyWood, 0, 'wood', true, true);
+        const approachY = getCloudsFloorHeight(laneWestX, -403.5);
+        addRampMeshAndCollider(
+            new THREE.Vector3(laneWestX, approachY - 0.18, -403.5),
+            new THREE.Vector3(laneWestX, y0 - 0.16, -405.9),
+            3.8, 0.36, materials.skyWood, 'wood', false
+        );
+
+        // Tall Wooden Support Pillars extending down into the Giant Cloud Floor
+        [
+            [-5.0, -406.2, y2], [4.9, -406.2, y2],
+            [-4.9, -424.0, deckY], [4.9, -424.0, y1],
+            [0.3, -424.0, deckY]
+        ].forEach(([px, pz, topY]) => {
+            const base = getCloudsFloorHeight(px, pz) - 2.0;
+            const h = topY - base;
+            addStaticBox(px, base + h * 0.5, pz, 0.55, h, 0.55, materials.bark, 0, 'wood', true, true);
+        });
+
+        // 2. Three Switchback Flights climbing smoothly from the Cloud Floor up to deckY (38.0)
+        buildCloudsStairFlight(laneWestX, y0, zSouth, y1, zNorth, 3.6, 14);
+        buildCloudsStairFlight(laneEastX, y1, zNorth, y2, zSouth, 3.6, 14);
+        buildCloudsStairFlight(laneWestX, y2, zSouth, deckY, zNorth, 3.6, 14);
+
+        // 3. Landing 1 (North switchback turn) + back guardrail & lantern
+        addStaticBox(0.0, y1 - 0.28, -422.3, 9.8, 0.56, 3.8, materials.skyWood, 0, 'wood', true, true);
+        addStaticBox(0.0, y1 + 0.55, -424.1, 9.8, 1.1, 0.24, materials.bark, 0, 'wood', true, true);
+        const l1Lantern = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), materials.cityWindow);
+        l1Lantern.position.set(4.8, y1 + 1.45, -424.1);
+        scene.add(l1Lantern);
+
+        // 4. Landing 2 (South switchback turn) + back guardrail & lantern
+        addStaticBox(0.0, y2 - 0.28, -408.0, 9.8, 0.56, 3.8, materials.skyWood, 0, 'wood', true, true);
+        addStaticBox(0.0, y2 + 0.55, -406.2, 9.8, 1.1, 0.24, materials.bark, 0, 'wood', true, true);
+        const l2Lantern = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), materials.cityWindow);
+        l2Lantern.position.set(-4.8, y2 + 1.45, -406.2);
+        scene.add(l2Lantern);
+
+        // 5. Top Connector Deck joining Flight 3 flush into the South Annex (Return Chute & Wind Tunnel)
+        addStaticBox(-2.2, deckY - 0.28, -422.35, 5.4, 0.56, 3.9, materials.skyWood, 0, 'wood', true, true);
+        addStaticBox(-4.8, deckY + 0.55, -422.35, 0.24, 1.1, 3.9, materials.bark, 0, 'wood', true, true);
+        addStaticBox(0.4, deckY + 0.55, -422.35, 0.24, 1.1, 3.9, materials.bark, 0, 'wood', true, true);
+        addStaticBox(-0.35, deckY + 0.55, -420.45, 1.6, 1.1, 0.24, materials.bark, 0, 'wood', true, true);
+
+        // Entrance Archway Sign at the bottom of the stairs (double-sided for visibility across the Cloud Floor)
+        addStaticBox(laneWestX - 2.05, y0 + 1.75, -405.8, 0.26, 3.5, 0.26, materials.bark, 0, 'wood', true, true);
+        addStaticBox(laneWestX + 2.05, y0 + 1.75, -405.8, 0.26, 3.5, 0.26, materials.bark, 0, 'wood', true, true);
+        const stairsBaseSign = createSignMesh(4.4, 1.25, '#0c4a6e', '#7dd3fc', '🪜 WIND TUNNEL', 'STAIRS UP TO TREEHOUSE');
+        stairsBaseSign.position.set(laneWestX, y0 + 3.45, -405.78);
+        scene.add(stairsBaseSign);
+        const stairsBaseSignBack = createSignMesh(4.4, 1.25, '#0c4a6e', '#7dd3fc', '🪜 WIND TUNNEL', 'STAIRS UP TO TREEHOUSE');
+        stairsBaseSignBack.position.set(laneWestX, y0 + 3.45, -405.84);
+        stairsBaseSignBack.rotation.y = Math.PI;
+        scene.add(stairsBaseSignBack);
+
+        // Top beacon lantern beside the staircase exit onto the deck
+        const topLantern = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), materials.cityWindow);
+        topLantern.position.set(-4.8, deckY + 1.45, -424.1);
+        scene.add(topLantern);
+    }
+
+    function buildCloudsWindmillIsland() {
+        const wx = -32.0, wy = 44.0, wz = -458.0;
+        buildFloatingIsland(wx, wy, wz, 10.5, 11.0, false);
+
+        // Iconic Gorilla Tag Clouds Timber Windmill Tower
+        addStaticBox(wx - 2.0, wy + 5.2, wz - 1.5, 4.6, 10.4, 4.6, materials.skyWood, 0.2, 'wood', true, true);
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(3.8, 3.2, 6), materials.roof);
+        cap.position.set(wx - 2.0, wy + 12.0, wz - 1.5);
+        scene.add(cap);
+
+        // Giant Spinning Windmill Blades facing East toward the Sky Pirate Ship
+        const blades = new THREE.Group();
+        blades.position.set(wx + 0.65, wy + 8.0, wz - 1.0);
+        blades.rotation.y = Math.PI / 2 + 0.2;
+        const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.2, 8), materials.brass);
+        axle.rotation.x = Math.PI / 2;
+        blades.add(axle);
+        for (let b = 0; b < 4; b++) {
+            const arm = new THREE.Group();
+            arm.rotation.z = (b / 4) * Math.PI * 2;
+            const spar = new THREE.Mesh(new THREE.BoxGeometry(0.26, 6.8, 0.22), materials.bark);
+            spar.position.y = 3.4;
+            const sail = new THREE.Mesh(new THREE.BoxGeometry(1.45, 5.2, 0.08), materials.sail);
+            sail.position.set(0.68, 3.8, 0.06);
+            arm.add(spar, sail);
+            blades.add(arm);
+        }
+        scene.add(blades);
+        spinningFans.push({ mesh: blades, axis: 'z', speed: -1.35 });
+
+        // Elevated Balcony & Glider Launch Pad
+        addStaticBox(wx + 4.8, wy + 1.1, wz + 2.8, 4.8, 0.45, 4.8, materials.skyWood, 0, 'wood', true, true);
+        createHangGlider(wx + 4.8, wy + 2.25, wz + 2.8, -Math.PI * 0.35, true);
+
+        // Horizontal Wind Boost Ring launching players from Windmill Island across the sky!
+        buildHorizontalWindRing(wx + 10.5, wy + 4.5, wz + 2.0, 0.92, 0.22, 0.12, 3.6, 22.0, 38.0);
+    }
+
+    function buildCloudsSkyPirateShip() {
+        const px = 32.0, py = 48.0, pz = -446.0;
+
+        // Floating Cloud Cushions holding up the Sky Galleon
+        [[-5.0, -4.0], [5.0, -4.0], [0, 5.0]].forEach(([ox, oz]) => {
+            const p = new THREE.Mesh(new THREE.DodecahedronGeometry(3.8, 1), materials.cloudPuff);
+            p.scale.set(1.4, 0.6, 1.4);
+            p.position.set(px + ox, py - 3.6, pz + oz);
+            scene.add(p);
+        });
+
+        // Wooden Galleon Hull & Main Deck
+        addStaticBox(px, py - 1.6, pz, 7.6, 2.6, 16.4, materials.shipHull, 0, 'wood', true, true);
+        addStaticBox(px, py - 0.15, pz, 7.8, 0.4, 16.6, materials.skyWood, 0, 'wood', true, true);
+        // Side Bulwarks (climbable railings)
+        addStaticBox(px - 3.7, py + 0.75, pz, 0.45, 1.4, 15.8, materials.shipHull, 0, 'wood', true, true);
+        addStaticBox(px + 3.7, py + 0.75, pz, 0.45, 1.4, 15.8, materials.shipHull, 0, 'wood', true, true);
+
+        // Elevated Stern Poop Deck + Ramp
+        addStaticBox(px, py + 1.5, pz + 5.8, 7.6, 3.0, 4.8, materials.shipHull, 0, 'wood', true, true);
+        addStaticBox(px, py + 3.1, pz + 5.8, 7.8, 0.35, 5.0, materials.skyWood, 0, 'wood', true, true);
+        addRampMeshAndCollider(
+            new THREE.Vector3(px - 2.2, py + 0.05, pz + 0.6),
+            new THREE.Vector3(px - 2.2, py + 3.25, pz + 3.5),
+            2.2, 0.35, materials.skyWood, 'wood', false
+        );
+
+        // Bowsprit Plank jutting North-West toward the center
+        addRampMeshAndCollider(
+            new THREE.Vector3(px, py + 0.2, pz - 8.0),
+            new THREE.Vector3(px, py + 2.4, pz - 14.5),
+            1.2, 0.45, materials.bark, 'wood', false
+        );
+
+        // Tall Climbable Mast, Crow's Nest & Billowing Square Sails
+        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.62, 13.5, 8), materials.bark);
+        mast.position.set(px, py + 6.7, pz - 1.2);
+        scene.add(mast);
+        addCylinderCollider(px, pz - 1.2, py, py + 13.5, 0.62, 'wood', true);
+
+        // Crow's Nest Platform
+        addStaticBox(px, py + 10.6, pz - 1.2, 3.4, 0.45, 3.4, materials.skyWood, 0, 'wood', true, true);
+        // Sails
+        const mainSail = new THREE.Mesh(new THREE.BoxGeometry(7.6, 5.8, 0.18), materials.sail);
+        mainSail.position.set(px, py + 6.4, pz - 2.1);
+        const topSail = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.8, 0.16), materials.sail);
+        topSail.position.set(px, py + 12.2, pz - 1.9);
+        scene.add(mainSail, topSail);
+
+        // Glider perched on the elevated stern deck
+        createHangGlider(px + 1.4, py + 4.2, pz + 5.8, Math.PI * 0.25, false);
+
+        // Horizontal Wind Boost Ring off the bow of the Pirate Ship!
+        buildHorizontalWindRing(px - 4.0, py + 3.8, pz - 13.5, -0.78, 0.25, -0.42, 3.4, 20.0, 36.0);
+    }
+
+    function buildCloudsCanopyAndRainbow() {
+        // 1. Sky Canopy Tree Island (North-East)
+        const tx = 24.0, ty = 45.0, tz = -474.0;
+        buildFloatingIsland(tx, ty, tz, 9.5, 10.5, false);
+
+        const trunkH = 16.5;
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.65, trunkH, 8), materials.bark);
+        trunk.position.set(tx, ty + trunkH * 0.5, tz);
+        scene.add(trunk);
+        addCylinderCollider(tx, tz, ty, ty + trunkH, 1.6, 'wood', true);
+
+        // Climbable Sky Tree Branches + High Lookout Deck
+        for (let b = 0; b < 4; b++) {
+            const a = b * 1.55 + 0.4;
+            const by = ty + 4.5 + b * 2.6;
+            addRampMeshAndCollider(
+                new THREE.Vector3(tx + Math.cos(a) * 1.2, by, tz + Math.sin(a) * 1.2),
+                new THREE.Vector3(tx + Math.cos(a) * 7.8, by + 2.1, tz + Math.sin(a) * 7.8),
+                1.1, 0.55, materials.bark, 'wood', false
+            );
+        }
+        addStaticBox(tx, ty + 11.2, tz, 6.8, 0.5, 6.8, materials.skyWood, Math.PI / 4, 'wood', true, true);
+        const canopy1 = new THREE.Mesh(new THREE.ConeGeometry(7.8, 5.2, 7), materials.leaves);
+        canopy1.position.set(tx, ty + 16.5, tz);
+        const canopy2 = new THREE.Mesh(new THREE.ConeGeometry(5.2, 4.2, 7), materials.leaves);
+        canopy2.position.set(tx, ty + 19.6, tz);
+        scene.add(canopy1, canopy2);
+
+        // 2. High Rainbow Ruins Island (North Crown)
+        const rx = 0.0, ry = 54.0, rz = -484.0;
+        buildFloatingIsland(rx, ry, rz, 10.0, 12.5, false);
+
+        // Ancient Sky-Stone Pillars & Archway
+        [[-5.2, -2.5], [5.2, -2.5], [-5.2, 3.2], [5.2, 3.2]].forEach(([ox, oz]) => {
+            addStaticBox(rx + ox, ry + 3.4, rz + oz, 1.35, 6.8, 1.35, materials.skyStone, 0, 'rock', true, true);
+        });
+        addStaticBox(rx, ry + 7.1, rz - 2.5, 12.2, 1.15, 1.65, materials.skyStone, 0, 'rock', true, true);
+        createHangGlider(rx, ry + 1.05, rz + 5.2, Math.PI, true);
+
+        // Rope bridge linking Sky Canopy Tree Island up to Rainbow Ruins!
+        buildHangingBridge(new THREE.Vector3(tx - 6.5, ty + 3.5, tz - 5.0), new THREE.Vector3(rx + 8.5, ry + 0.1, rz + 2.0));
+
+        // 3. Iconic Walkable 6-Color Low-Poly Rainbow Arch spanning across the Clouds Sky!
+        const rStart = new THREE.Vector3(-25.0, 46.2, -460.0);
+        const rEnd = new THREE.Vector3(21.0, 47.0, -472.0);
+        const rainbowColors = [0xef4444, 0xf97316, 0xfacc15, 0x22c55e, 0x38bdf8, 0xa855f7];
+        const segCount = 12;
+        for (let s = 0; s < segCount; s++) {
+            const t0 = s / segCount;
+            const t1 = (s + 1) / segCount;
+            const p0 = new THREE.Vector3().lerpVectors(rStart, rEnd, t0);
+            const p1 = new THREE.Vector3().lerpVectors(rStart, rEnd, t1);
+            p0.y += Math.sin(t0 * Math.PI) * 14.5;
+            p1.y += Math.sin(t1 * Math.PI) * 14.5;
+
+            const segMat = new THREE.MeshBasicMaterial({ color: rainbowColors[s % rainbowColors.length] });
+            addRampMeshAndCollider(p0, p1, 3.2, 0.45, segMat, 'cloud', false);
+        }
+    }
+
+    function buildCloudsArea() {
+        // 1. Giant Sculpted Cloud Floor
+        buildGiantCloudFloor();
+
+        // 2. Central Spawn Treehouse Island (Wind Tunnel Exit + Return Chute + Glider #1)
+        buildCloudsSpawnTreehouse();
+        buildCloudsReturnStairs();
+
+        // 3. West & East Stepping-Stone Floating Islands connected via Rope Bridges
+        buildFloatingIsland(-19.5, 37.5, -438.0, 6.2, 7.5, true);
+        buildFloatingIsland(19.5, 37.5, -438.0, 6.2, 7.5, true);
+        buildHangingBridge(new THREE.Vector3(-7.6, 37.9, -440.0), new THREE.Vector3(-13.8, 37.6, -438.5));
+        buildHangingBridge(new THREE.Vector3(7.6, 37.9, -440.0), new THREE.Vector3(13.8, 37.6, -438.5));
+
+        // Parkour Stepping Stones rising from West/East islands up to Windmill & Pirate Ship
+        buildFloatingIsland(-27.0, 41.2, -447.0, 4.6, 6.0, false);
+        buildFloatingIsland(26.5, 43.2, -436.0, 4.8, 6.2, false);
+        buildFloatingIsland(-15.0, 49.0, -474.0, 5.2, 6.8, true);
+
+        // Low Parkour Floaters right above the Giant Cloud Floor (for climbing back up!)
+        buildFloatingIsland(-12.0, 27.5, -424.0, 4.2, 4.5, false);
+        buildFloatingIsland(14.0, 28.5, -423.0, 4.4, 4.8, false);
+        buildFloatingIsland(0.0, 31.5, -460.0, 5.0, 5.5, true);
+
+        // 4. Major Iconic Landmarks
+        buildCloudsWindmillIsland();
+        buildCloudsSkyPirateShip();
+        buildCloudsCanopyAndRainbow();
+
+        // 5. Four Rising Updraft Wind Geysers on the Giant Cloud Floor
+        buildUpdraftGeyser(-24.0, -423.0, 28.0, 3.3);
+        buildUpdraftGeyser(24.0, -423.0, 29.0, 3.3);
+        buildUpdraftGeyser(-22.0, -465.0, 32.0, 3.4);
+        buildUpdraftGeyser(20.0, -458.0, 32.0, 3.4);
+
+        // 6. Central Horizontal Wind Ring boosting from South-East back toward Spawn Treehouse
+        buildHorizontalWindRing(14.5, 41.0, -427.0, -0.82, 0.24, -0.52, 3.2, 18.0, 34.0);
+
+        cloudsLandmarks.push(
+            { name: 'Clouds Treehouse',   x: 0.0,   z: -440.0, radius: 13 },
+            { name: 'Wind Tunnel Stairs', x: 0.0,   z: -415.0, radius: 11 },
+            { name: 'Windmill Island',    x: -32.0, z: -458.0, radius: 13 },
+            { name: 'Sky Pirate Ship',    x: 32.0,  z: -446.0, radius: 14 },
+            { name: 'Sky Canopy Tree',    x: 24.0,  z: -474.0, radius: 12 },
+            { name: 'Rainbow Ruins',      x: 0.0,   z: -484.0, radius: 13 }
+        );
+    }
+
+    // ------------------------------------------------------------------------
+    // 5D. SEAMLESS WIND TUNNEL PHYSICS, INVISIBLE TELEPORTER & HANG GLIDERS
+    // ------------------------------------------------------------------------
+    function performSeamlessTeleport(deltaX, deltaY, deltaZ) {
+        // Shift player position AND arm positions by the exact same vector so there is zero frame pop!
+        player.pos.x += deltaX;
+        player.pos.y += deltaY;
+        player.pos.z += deltaZ;
+
+        [leftArm, rightArm].forEach(arm => {
+            arm.worldPos.x += deltaX;
+            arm.worldPos.y += deltaY;
+            arm.worldPos.z += deltaZ;
+            arm.prevWorldPos.x += deltaX;
+            arm.prevWorldPos.y += deltaY;
+            arm.prevWorldPos.z += deltaZ;
+            if (arm.isGrabbing) {
+                arm.grabAnchor.x += deltaX;
+                arm.grabAnchor.y += deltaY;
+                arm.grabAnchor.z += deltaZ;
+            }
+        });
+
+        camera.position.set(player.pos.x, player.pos.y + CONFIG.EYE_HEIGHT, player.pos.z);
+        player.teleportCooldown = 0.65;
+    }
+
+    function updateWindZonesAndTeleporters(dt, now) {
+        player.teleportCooldown = Math.max(0, player.teleportCooldown - dt);
+        windSoundCooldown = Math.max(0, windSoundCooldown - dt);
+
+        // Animate spinning fans & windmill blades
+        for (let i = 0; i < spinningFans.length; i++) {
+            const f = spinningFans[i];
+            f.mesh.rotation[f.axis] += f.speed * dt;
+        }
+
+        // Synchronized wind ring animation using global timestamp (100% phase-locked between City & Clouds shafts!)
+        const tSec = now * 0.001;
+        for (let i = 0; i < animatedWindRings.length; i++) {
+            const r = animatedWindRings[i];
+            const frac = (((r.phase + tSec * r.speed) % 1) + 1) % 1;
+            r.mesh.position.y = r.baseY + frac * r.height;
+        }
+        if (!isRunning) {
+            player.inWindStream = false;
+            return;
+        }
+
+        let inWind = false;
+        let strongWind = false;
+
+        // Apply active wind zone forces to player
+        for (let i = 0; i < windZones.length; i++) {
+            const wz = windZones[i];
+            if (wz.kind === 'vertical') {
+                if (player.pos.y < wz.yMin || player.pos.y > wz.yMax) continue;
+                const dx = player.pos.x - wz.x;
+                const dz = player.pos.z - wz.z;
+                const d = Math.hypot(dx, dz);
+                if (d <= wz.radius) {
+                    inWind = true;
+                    strongWind = true;
+                    const glideBonus = player.activeGlider ? 1.25 : 1.0;
+                    const targetVy = wz.targetVy * glideBonus;
+                    if (player.vel.y < targetVy) {
+                        player.vel.y += wz.accel * dt;
+                        if (player.vel.y > targetVy) player.vel.y = targetVy;
+                    }
+                    // Gentle centering inside vertical shaft so you ride cleanly up the middle
+                    if (wz.centerPull && d > 0.25) {
+                        const isPaddling = !!(keys['KeyS'] || keys['ArrowDown']);
+                        const pullScale = isPaddling ? 0.35 : 1.0;
+                        player.vel.x -= (dx / d) * wz.centerPull * pullScale * dt * Math.min(1.5, d);
+                        player.vel.z -= (dz / d) * wz.centerPull * pullScale * dt * Math.min(1.5, d);
+                    }
+                    // Clean launch pop right as you burst out the top of the Clouds Wind Tunnel!
+                    if (wz.exitPopY && player.pos.y > wz.exitPopY) {
+                        player.vel.y = Math.max(player.vel.y, 12.2);
+                        // Gentle forward nudge onto the deck if almost zero horizontal speed
+                        if (Math.hypot(player.vel.x, player.vel.z) < 2.2) {
+                            player.vel.x += -Math.sin(player.yaw) * 4.5 * dt;
+                            player.vel.z += -Math.cos(player.yaw) * 4.5 * dt;
+                        }
+                    }
+                }
+            } else if (wz.kind === 'cushion') {
+                if (player.pos.y >= wz.yMin && player.pos.y <= wz.yMax) {
+                    if (Math.hypot(player.pos.x - wz.x, player.pos.z - wz.z) <= wz.radius) {
+                        inWind = true;
+                        if (player.vel.y < wz.maxFallSpeed) {
+                            player.vel.y += (wz.maxFallSpeed - player.vel.y) * Math.min(1, dt * 10);
+                        }
+                    }
+                }
+            } else if (wz.kind === 'directional') {
+                _v1.subVectors(player.pos, wz.origin);
+                const along = _v1.dot(wz.dir);
+                if (along >= -1.5 && along <= wz.length) {
+                    _v2.copy(wz.origin).addScaledVector(wz.dir, along);
+                    if (_v2.distanceTo(player.pos) <= wz.radius) {
+                        inWind = true;
+                        strongWind = true;
+                        const mult = player.activeGlider ? 1.3 : 1.0;
+                        player.vel.addScaledVector(wz.dir, wz.force * mult * dt);
+                    }
+                }
+            }
+        }
+
+        player.inWindStream = inWind;
+
+        if (inWind && windSoundCooldown <= 0) {
+            sfx.playWindWhoosh(strongWind);
+            windSoundCooldown = 0.19;
+        }
+
+        // INVISIBLE SEAMLESS TELEPORTER #1: City Wind Tunnel -> Clouds Wind Tunnel (440 units out!)
+        if (player.teleportCooldown <= 0) {
+            const distCityTube = Math.hypot(player.pos.x - CLOUDS.CITY_TUBE_X, player.pos.z - CLOUDS.CITY_TUBE_Z);
+            const cityRelY = player.pos.y - CLOUDS.CITY_TUBE_BASE_Y;
+            if (distCityTube <= CLOUDS.TUBE_RADIUS + 0.3 && cityRelY >= CLOUDS.TUBE_TELEPORT_REL_Y && player.vel.y > 0) {
+                const dx = CLOUDS.TUBE_X - CLOUDS.CITY_TUBE_X;
+                const dy = CLOUDS.TUBE_BASE_Y - CLOUDS.CITY_TUBE_BASE_Y;
+                const dz = CLOUDS.TUBE_Z - CLOUDS.CITY_TUBE_Z;
+                performSeamlessTeleport(dx, dy, dz);
+            }
+
+            // INVISIBLE SEAMLESS TELEPORTER #2: Clouds Return Chute -> City Vestibule Return Chute
+            const distRetTube = Math.hypot(player.pos.x - CLOUDS.RET_CLOUDS_X, player.pos.z - CLOUDS.RET_CLOUDS_Z);
+            const retRelY = player.pos.y - CLOUDS.RET_CLOUDS_BASE_Y;
+            if (distRetTube <= CLOUDS.RET_RADIUS + 0.3 && retRelY >= 0.0 && retRelY <= 9.0 && player.vel.y <= 0.5) {
+                const dx = CLOUDS.RET_CITY_X - CLOUDS.RET_CLOUDS_X;
+                const dy = CLOUDS.CITY_TUBE_BASE_Y - CLOUDS.RET_CLOUDS_BASE_Y;
+                const dz = CLOUDS.RET_CITY_Z - CLOUDS.RET_CLOUDS_Z;
+                performSeamlessTeleport(dx, dy, dz);
+            }
+        }
+
+        // Smooth Sky & Fog Adaptation (only transitions outside the wind tunnel so teleport has ZERO pop!)
+        if (!isPositionInsideUpdraftShaft(player.pos)) {
+            const inClouds = isPositionInCloudsArea(player.pos);
+            const targetNear = inClouds ? 62 : 36;
+            const targetFar = inClouds ? 205 : 118;
+            const alpha = Math.min(1, dt * 3.5);
+            currentFogNear += (targetNear - currentFogNear) * alpha;
+            currentFogFar += (targetFar - currentFogFar) * alpha;
+            if (scene && scene.fog) {
+                scene.fog.near = currentFogNear;
+                scene.fog.far = currentFogFar;
+                scene.fog.color.lerp(inClouds ? _fogCloudsColor : _fogForestColor, alpha);
+            }
+            if (scene && scene.background) {
+                scene.background.lerp(inClouds ? _skyCloudsColor : _skyForestColor, alpha);
+            }
+            if (sunLight && !lowSpecMode) {
+                if (inClouds) {
+                    sunLight.position.set(CLOUDS.CX + 28, CLOUDS.FLOOR_Y + 75, CLOUDS.CZ + 22);
+                    sunLight.target.position.set(CLOUDS.CX, CLOUDS.FLOOR_Y + 12, CLOUDS.CZ);
+                } else {
+                    sunLight.position.set(28, 52, 22);
+                    sunLight.target.position.set(0, 0, 0);
+                }
+                sunLight.target.updateMatrixWorld();
+            }
+        }
+    }
+
+    function releaseGliderFromArm(arm) {
+        const g = arm && arm.heldGlider;
+        if (!g) return;
+        const idx = g.holderArms.indexOf(arm);
+        if (idx >= 0) g.holderArms.splice(idx, 1);
+        arm.heldGlider = null;
+        if (g.holderArms.length === 0) {
+            if (player.activeGlider === g) player.activeGlider = null;
+            g.vel.copy(player.vel).multiplyScalar(0.6);
+            g.idleTimer = 10.0;
+        }
+    }
+
+    function updateHangGliders(dt) {
+        for (let i = 0; i < hangGliders.length; i++) {
+            const g = hangGliders[i];
+            if (g.holderArms.length > 0) {
+                g.idleTimer = 0;
+
+                // Full 3D look direction (yaw + pitch) so you glide right where you look
+                const pitchClamped = Math.max(-1.05, Math.min(0.68, player.pitch));
+                const cosP = Math.cos(pitchClamped);
+                const lookX = -Math.sin(player.yaw) * cosP;
+                const lookY = Math.sin(pitchClamped);
+                const lookZ = -Math.cos(player.yaw) * cosP;
+                const fwdX = -Math.sin(player.yaw);
+                const fwdZ = -Math.cos(player.yaw);
+
+                // Smooth visual bank roll when turning
+                const yawDelta = Math.atan2(Math.sin(player.yaw - g.yaw), Math.cos(player.yaw - g.yaw));
+                const targetBank = Math.max(-0.42, Math.min(0.42, yawDelta * 7.5));
+                g.bank = (g.bank || 0) + (targetBank - (g.bank || 0)) * Math.min(1, dt * 8.0);
+
+                // Position glider cleanly overhead & aligned with look direction and bank angle
+                g.pos.set(
+                    player.pos.x + fwdX * 0.28,
+                    player.pos.y + CONFIG.EYE_HEIGHT + 0.92,
+                    player.pos.z + fwdZ * 0.28
+                );
+                g.yaw = player.yaw;
+                g.mesh.position.copy(g.pos);
+                g.mesh.rotation.order = 'YXZ';
+                g.mesh.rotation.set(pitchClamped * 0.72, g.yaw, g.bank);
+
+                // Extended-range look-directed gliding aerodynamics:
+                // - Level flight cruises fast (~16.5 m/s) with a very gentle sink (-1.05 m/s) for long-distance glides
+                // - Looking down dives along your look vector and builds speed
+                // - Looking up pitches your glide path upward toward higher floating islands
+                const baseCruise = 16.5;
+                const pitchSpeedMod = pitchClamped < 0 ? (-pitchClamped * 6.8) : (-pitchClamped * 4.5);
+                let targetSpeed = Math.max(12.2, Math.min(23.5, baseCruise + pitchSpeedMod));
+
+                if (player.inWindStream) {
+                    const curHoriz = Math.hypot(player.vel.x, player.vel.z);
+                    targetSpeed = Math.min(24.5, Math.max(targetSpeed, curHoriz));
+                }
+
+                const desiredVx = (player.onGround ? fwdX : lookX) * targetSpeed;
+                const desiredVz = (player.onGround ? fwdZ : lookZ) * targetSpeed;
+                const steerAlpha = Math.min(1, dt * 6.5);
+                player.vel.x += (desiredVx - player.vel.x) * steerAlpha;
+                player.vel.z += (desiredVz - player.vel.z) * steerAlpha;
+
+                let targetVy = lookY * targetSpeed * 0.80 - 1.05;
+                if (player.onGround && targetVy < 0) {
+                    targetVy = 0;
+                }
+                if (!player.inWindStream || player.vel.y < targetVy) {
+                    player.vel.y += (targetVy - player.vel.y) * Math.min(1, dt * 5.8);
+                }
+            } else if (g.idleTimer > 0) {
+                g.idleTimer -= dt;
+                g.vel.y = Math.max(-4.0, g.vel.y - 6.0 * dt);
+                g.vel.x *= Math.pow(0.95, dt * 60);
+                g.vel.z *= Math.pow(0.95, dt * 60);
+                g.pos.addScaledVector(g.vel, dt);
+                g.mesh.position.copy(g.pos);
+                if (g.idleTimer <= 0 || g.pos.y < CLOUDS.FLOOR_Y - 1.5) {
+                    g.pos.copy(g.homePos);
+                    g.vel.set(0, 0, 0);
+                    g.yaw = g.homeYaw;
+                    g.bank = 0;
+                    g.mesh.position.copy(g.homePos);
+                    g.mesh.rotation.set(0, g.homeYaw, 0);
+                    g.idleTimer = 0;
+                }
+            }
+        }
     }
 
     function updateCityBalanceBoard() {
@@ -1894,7 +3089,6 @@
         const baseY = getTerrainHeight(gx, gz);
         const floorY = baseY + 0.7;
 
-        // Single octagonal floor mesh + collider (eliminates coplanar z-fighting)
         const floorMesh = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.2, 0.7, 8), materials.planks);
         floorMesh.position.set(gx, floorY - 0.35, gz);
         floorMesh.rotation.y = Math.PI / 8;
@@ -1942,7 +3136,6 @@
             top: new THREE.Vector3(sx, platY + 0.6, sz)
         });
 
-        // Slippery metal slide extending cleanly out the open South side (clear of the East bridge)
         const slideEndZ = sz + 12.8;
         addRampMeshAndCollider(
             new THREE.Vector3(sx, platY + 0.08, sz + 2.95),
@@ -2762,7 +3955,7 @@
     }
 
     // ------------------------------------------------------------------------
-    // 8. PLAYER ARM LOCOMOTION, SHOP GRABBING & ANTI-CLIPPING PHYSICS
+    // 8. PLAYER ARM LOCOMOTION, GLIDER/SHOP GRABBING & ANTI-CLIPPING PHYSICS
     // ------------------------------------------------------------------------
     function stepArmPhysics(arm, reachKey, pullKey, fistKey, dt, speedMult) {
         arm.grabCooldown = Math.max(0, arm.grabCooldown - dt);
@@ -2809,7 +4002,7 @@
 
         arm.prevWorldPos.copy(arm.worldPos);
 
-        // CASE 0: HOLDING A COSMETIC ITEM FROM THE NICE GORILLA STORE
+        // CASE 0A: HOLDING A COSMETIC ITEM FROM THE NICE GORILLA STORE
         if (arm.heldShopItem) {
             if (!wantFist) {
                 releaseHeldShopItem(arm, true);
@@ -2817,11 +4010,25 @@
             }
             arm.worldPos.copy(desiredHandPos);
             arm.inContact = true;
-            // Carrying the item across the Checkout Line (x > -84.55) purchases or toggles equip
             if (arm.worldPos.x > -84.55) {
                 completeShopCheckout(arm, arm.heldShopItem);
                 return;
             }
+        }
+
+        // CASE 0B: HOLDING A CLOUDS HANG GLIDER
+        if (arm.heldGlider) {
+            if (!wantFist) {
+                releaseGliderFromArm(arm);
+                return;
+            }
+            arm.inContact = true;
+            arm.worldPos.set(
+                player.pos.x + horizForwardX * 0.36 + _right.x * (arm.side * 0.46),
+                player.pos.y + CONFIG.EYE_HEIGHT + 0.78,
+                player.pos.z + horizForwardZ * 0.36 + _right.z * (arm.side * 0.46)
+            );
+            return;
         }
 
         // CASE A: LATCHED ONTO A CLIMBABLE WALL, TREE, OR BRANCH (WALL-SAFE)
@@ -2864,10 +4071,28 @@
             }
         }
 
-        // CASE B: FREE HAND — CHECK SHOP ITEM GRAB, SURFACE GRAB, OR PUSH-OFF
+        // CASE B: FREE HAND — CHECK GLIDER GRAB, SHOP ITEM GRAB, SURFACE GRAB, OR PUSH-OFF
         arm.worldPos.copy(desiredHandPos);
 
-        if (!arm.heldShopItem && wantFist && arm.grabCooldown <= 0) {
+        if (!arm.heldShopItem && !arm.heldGlider && wantFist && arm.grabCooldown <= 0) {
+            // Check Hang Glider grip bars in Clouds
+            if (isPositionInCloudsArea(player.pos)) {
+                for (let i = 0; i < hangGliders.length; i++) {
+                    const g = hangGliders[i];
+                    _v3.set(g.pos.x, g.pos.y - 0.08, g.pos.z);
+                    if (arm.worldPos.distanceTo(_v3) < 1.45 || shoulder.distanceTo(_v3) < 1.85) {
+                        arm.heldGlider = g;
+                        if (!g.holderArms.includes(arm)) g.holderArms.push(arm);
+                        player.activeGlider = g;
+                        arm.inContact = true;
+                        sfx.playGrab();
+                        spawnImpactParticles(_v3, 0x38bdf8, 6);
+                        return;
+                    }
+                }
+            }
+
+            // Check Nice Gorilla Store cosmetic pedestals
             for (let i = 0; i < shopPedestalMeshes.length; i++) {
                 const p = shopPedestalMeshes[i];
                 if (!p.heldBy && arm.worldPos.distanceTo(p.holder.position) < 0.95) {
@@ -2886,11 +4111,11 @@
             if (floorAssist.hit && floorAssist.normal.y > 0.35) col = floorAssist;
         }
 
-        const grabProbe = (wantFist && arm.grabCooldown <= 0 && !arm.heldShopItem)
+        const grabProbe = (wantFist && arm.grabCooldown <= 0 && !arm.heldShopItem && !arm.heldGlider)
             ? queryWorldCollision(arm.worldPos, CONFIG.GRAB_RANGE)
             : col;
 
-        if (wantFist && arm.grabCooldown <= 0 && !arm.heldShopItem && grabProbe.hit && grabProbe.climbable) {
+        if (wantFist && arm.grabCooldown <= 0 && !arm.heldShopItem && !arm.heldGlider && grabProbe.hit && grabProbe.climbable) {
             const isWallOrBranch = grabProbe.normal.y < 0.72 || !player.onGround;
             if (isWallOrBranch) {
                 arm.isGrabbing = true;
@@ -2915,23 +4140,25 @@
             if (wantPull && arm.slapCooldown <= 0) {
                 const fistBoost = wantFist ? 1.24 : 1.0;
                 const slipScale = col.slippery ? 0.35 : 1.0;
+                const cloudBounce = col.type === 'cloud' ? 1.15 : 1.0;
                 const pushStrength = (9.2 + Math.min(4.4, Math.abs(pullDeltaY) * 18 + Math.abs(pullDeltaZ) * 14)) * fistBoost * speedMult * slipScale;
 
-                // Project horizontal forward along slope tangent so uphill ramp slaps launch smoothly up ramps
                 _v3.set(horizForwardX, 0, horizForwardZ);
                 const dotN = _v3.dot(col.normal);
                 _v3.addScaledVector(col.normal, -dotN);
                 if (_v3.lengthSq() > 1e-4) _v3.normalize();
                 else _v3.set(horizForwardX, 0, horizForwardZ);
 
-                const upPower = Math.max(0.45, col.normal.y) * (wantFist ? 7.8 : 6.7) * speedMult * slipScale;
+                const upPower = Math.max(0.45, col.normal.y) * (wantFist ? 7.8 : 6.7) * speedMult * slipScale * cloudBounce;
                 player.vel.x += _v3.x * pushStrength * 0.80 + col.normal.x * 2.2 * slipScale;
                 player.vel.z += _v3.z * pushStrength * 0.80 + col.normal.z * 2.2 * slipScale;
                 player.vel.y = Math.max(player.vel.y + _v3.y * pushStrength * 0.45, upPower);
 
                 arm.slapCooldown = 0.16;
                 sfx.playSlap(col.type, wantFist);
-                const pColor = col.type === 'grass' ? 0x65a30d : ((col.type === 'rock' || col.type === 'slide') ? 0x94a3b8 : 0xb45309);
+                const pColor = col.type === 'cloud'
+                    ? 0xffffff
+                    : (col.type === 'grass' ? 0x65a30d : ((col.type === 'rock' || col.type === 'slide') ? 0x94a3b8 : 0xb45309));
                 spawnImpactParticles(col.point, pColor, wantFist ? 6 : 3);
             } else if (wantPull && !col.slippery) {
                 const glideBoost = (wantFist ? 18.0 : 14.0) * speedMult * dt;
@@ -2940,99 +4167,29 @@
             }
         } else {
             arm.inContact = false;
-        }
-    }
 
-    function stepPlayerPhysics(dt) {
-        player.tagCooldown = Math.max(0, player.tagCooldown - dt);
+            // Gentle wind-stream air paddling: pulling an arm back catches the moving air
+            if (player.inWindStream && wantPull) {
+                const openHandBonus = wantFist ? 0.78 : 1.0;
+                const continuousThrust = 4.6 * openHandBonus * speedMult * dt;
+                player.vel.x += horizForwardX * continuousThrust;
+                player.vel.z += horizForwardZ * continuousThrust;
+                player.vel.y += Math.sin(player.pitch) * 2.2 * openHandBonus * speedMult * dt;
 
-        const turnLeft = keys['KeyA'] || keys['ArrowLeft'] || keys['KeyQ'];
-        const turnRight = keys['KeyD'] || keys['ArrowRight'] || keys['KeyE'];
-        if (turnLeft) player.yaw += CONFIG.TURN_SPEED * dt;
-        if (turnRight) player.yaw -= CONFIG.TURN_SPEED * dt;
-        player.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, Number.isFinite(player.pitch) ? player.pitch : 0));
-
-        const speedMult = (gameMode === 'tag' && playerIsLava) ? CONFIG.LAVA_SPEED_MULT : 1.0;
-
-        stepArmPhysics(leftArm, 'KeyW', 'KeyS', 'KeyF', dt, speedMult);
-        stepArmPhysics(rightArm, 'ArrowUp', 'ArrowDown', 'Slash', dt, speedMult);
-
-        const anyGrabbing = leftArm.isGrabbing || rightArm.isGrabbing;
-
-        if (!anyGrabbing) {
-            if (player.onGround && !player.groundSlippery && player.groundNormal.y < 0.995) {
-                player.vel.y += CONFIG.GRAVITY * 0.18 * dt;
-            } else {
-                player.vel.y += CONFIG.GRAVITY * dt;
-                if (player.onGround && player.groundSlippery) {
-                    player.vel.x += player.groundNormal.x * 16.0 * dt;
-                    player.vel.z += player.groundNormal.z * 16.0 * dt;
+                if (arm.slapCooldown <= 0) {
+                    const strokeBoost = 2.65 * openHandBonus * speedMult;
+                    player.vel.x += horizForwardX * strokeBoost;
+                    player.vel.z += horizForwardZ * strokeBoost;
+                    player.vel.y += Math.sin(player.pitch) * 1.15 * openHandBonus * speedMult;
+                    arm.slapCooldown = 0.24;
+                    sfx.playWindPaddle();
+                    spawnImpactParticles(arm.worldPos, 0xe0f2fe, 2);
                 }
             }
         }
-
-        const speed = player.vel.length();
-        const maxSpd = CONFIG.MAX_SPEED * speedMult;
-        if (speed > maxSpd) player.vel.multiplyScalar(maxSpd / speed);
-
-        // Substepped Capsule Collision (prevents wall tunneling at any speed)
-        const moveDist = player.vel.length() * dt;
-        const substeps = Math.max(1, Math.min(6, Math.ceil(moveDist / 0.24)));
-        const subDt = dt / substeps;
-        player.onGround = false;
-        player.groundSlippery = false;
-        player.groundNormal.set(0, 1, 0);
-
-        for (let s = 0; s < substeps; s++) {
-            player.pos.addScaledVector(player.vel, subDt);
-            const capRes = resolveCapsuleCollision(player.pos, player.vel, CONFIG.PLAYER_RADIUS, CONFIG.HEAD_RADIUS, CONFIG.EYE_HEIGHT);
-            if (capRes.onGround) {
-                player.onGround = true;
-                player.groundNormal.copy(capRes.groundNormal);
-                player.groundSlippery = capRes.groundSlippery;
-            }
-        }
-
-        // Keep player inside Forest valley OR inside the sheer rock City Tunnel / Gorilla City Plaza
-        const inTunnelSpan = (player.pos.x <= -28.0 && player.pos.x >= -55.0 && player.pos.z >= 18.8 && player.pos.z <= 25.2);
-        const inCitySpan = (player.pos.x <= -53.2 && player.pos.x >= -94.0 && player.pos.z >= 2.2 && player.pos.z <= 41.8);
-        if (!inTunnelSpan && !inCitySpan) {
-            const horizDist = Math.hypot(player.pos.x, player.pos.z);
-            if (horizDist > CONFIG.WORLD_RADIUS) {
-                const scale = CONFIG.WORLD_RADIUS / horizDist;
-                player.pos.x *= scale;
-                player.pos.z *= scale;
-                const radX = player.pos.x / CONFIG.WORLD_RADIUS, radZ = player.pos.z / CONFIG.WORLD_RADIUS;
-                const outV = player.vel.x * radX + player.vel.z * radZ;
-                if (outV > 0) {
-                    player.vel.x -= radX * outV;
-                    player.vel.z -= radZ * outV;
-                }
-            }
-        }
-
-        if (player.pos.y < -6) respawnAtStump();
-
-        if (!anyGrabbing) {
-            if (player.onGround) {
-                const fric = Math.pow(player.groundSlippery ? 0.985 : CONFIG.GROUND_FRICTION, dt * 60);
-                player.vel.x *= fric;
-                player.vel.z *= fric;
-            } else {
-                const drag = Math.pow(CONFIG.AIR_DRAG, dt * 60);
-                player.vel.x *= drag;
-                player.vel.z *= drag;
-            }
-        }
-
-        camera.position.set(player.pos.x, player.pos.y + CONFIG.EYE_HEIGHT, player.pos.z);
-        enforceCameraUpright(player.yaw, player.pitch);
-
-        updateFirstPersonHandVisual(leftArm);
-        updateFirstPersonHandVisual(rightArm);
     }
 
-    function updateFirstPersonHandVisual(arm) {
+    function updateFirstPersonArmMesh(arm) {
         if (!arm.mesh) return;
 
         _euler.set(player.pitch, player.yaw, 0, 'YXZ');
@@ -3046,369 +4203,184 @@
         );
 
         arm.mesh.group.position.copy(arm.worldPos);
-        arm.mesh.group.up.set(-arm.side * 0.18, 1, 0).normalize();
-        arm.mesh.group.lookAt(shoulder);
-
-        const curl = arm.fistAmount;
-        arm.mesh.fingersPivot.rotation.x = -curl * 1.45;
-        arm.mesh.thumbPivot.rotation.z = arm.side * curl * 0.85;
-        arm.mesh.thumbPivot.rotation.x = -curl * 0.45;
-
-        arm.mesh.grabRing.visible = arm.isGrabbing || !!arm.heldShopItem || (arm.isFist && arm.inContact);
-        if (arm.mesh.grabRing.visible) {
-            const pulse = (arm.isGrabbing || arm.heldShopItem) ? (1.05 + Math.sin(performance.now() * 0.015) * 0.12) : 0.85;
-            arm.mesh.grabRing.scale.setScalar(pulse);
+        if (arm.worldPos.distanceToSquared(shoulder) > 0.0025) {
+            arm.mesh.group.up.set(0, 1, 0);
+            arm.mesh.group.lookAt(shoulder);
         }
+
+        arm.mesh.fingersPivot.rotation.x = -arm.fistAmount * 1.45;
+        arm.mesh.thumbPivot.rotation.y = -arm.side * arm.fistAmount * 0.65;
+        arm.mesh.thumbPivot.rotation.x = -arm.fistAmount * 0.55;
+        arm.mesh.grabRing.visible = !!(arm.isGrabbing || arm.heldShopItem || arm.heldGlider);
+    }
+
+    function stepPlayerPhysics(dt) {
+        player.tagCooldown = Math.max(0, player.tagCooldown - dt);
+
+        // Keyboard turning (A/D or Left/Right arrows)
+        const turnLeft = !!(keys['KeyA'] || keys['ArrowLeft']);
+        const turnRight = !!(keys['KeyD'] || keys['ArrowRight']);
+        if (turnLeft !== turnRight) {
+            const dir = turnLeft ? 1 : -1;
+            enforceCameraUpright(player.yaw + dir * CONFIG.TURN_SPEED * dt, player.pitch);
+        }
+
+        const speedMult = (gameMode === 'tag' && playerIsLava) ? CONFIG.LAVA_SPEED_MULT : 1.0;
+
+        stepArmPhysics(leftArm, 'KeyW', 'KeyS', 'KeyF', dt, speedMult);
+        stepArmPhysics(rightArm, 'ArrowUp', 'ArrowDown', 'Slash', dt, speedMult);
+
+        const isHanging = leftArm.isGrabbing || rightArm.isGrabbing;
+        const isGliding = !!player.activeGlider;
+        if (!isHanging && !isGliding) {
+            player.vel.y += CONFIG.GRAVITY * dt;
+        }
+
+        if (player.onGround) {
+            if (isGliding) {
+                const glideGroundDrag = Math.pow(0.985, dt * 60);
+                player.vel.x *= glideGroundDrag;
+                player.vel.z *= glideGroundDrag;
+            } else if (player.groundSlippery) {
+                player.vel.x += player.groundNormal.x * 16.0 * dt;
+                player.vel.z += player.groundNormal.z * 16.0 * dt;
+                const slipDrag = Math.pow(0.985, dt * 60);
+                player.vel.x *= slipDrag;
+                player.vel.z *= slipDrag;
+            } else {
+                const groundDrag = Math.pow(CONFIG.GROUND_FRICTION, dt * 60);
+                player.vel.x *= groundDrag;
+                player.vel.z *= groundDrag;
+            }
+        } else {
+            const airDrag = Math.pow(isGliding ? 0.998 : CONFIG.AIR_DRAG, dt * 60);
+            player.vel.x *= airDrag;
+            player.vel.z *= airDrag;
+        }
+
+        const maxSpd = (isGliding || player.inWindStream ? 24.5 : CONFIG.MAX_SPEED) * speedMult;
+        const speedSq = player.vel.lengthSq();
+        if (speedSq > maxSpd * maxSpd) {
+            player.vel.multiplyScalar(maxSpd / Math.sqrt(speedSq));
+        }
+
+        player.pos.addScaledVector(player.vel, dt);
+
+        const colRes = resolveCapsuleCollision(
+            player.pos,
+            player.vel,
+            CONFIG.PLAYER_RADIUS,
+            CONFIG.HEAD_RADIUS,
+            CONFIG.EYE_HEIGHT
+        );
+        player.onGround = colRes.onGround;
+        player.groundNormal.copy(colRes.groundNormal);
+        player.groundSlippery = colRes.groundSlippery;
+
+        // World boundary safety checks
+        if (isPositionInCloudsArea(player.pos)) {
+            const dx = player.pos.x - CLOUDS.CX;
+            const dz = player.pos.z - CLOUDS.CZ;
+            const dist = Math.hypot(dx, dz);
+            if (dist > CLOUDS.WORLD_RADIUS) {
+                const s = CLOUDS.WORLD_RADIUS / dist;
+                player.pos.x = CLOUDS.CX + dx * s;
+                player.pos.z = CLOUDS.CZ + dz * s;
+            }
+            if (player.pos.y < CLOUDS.FLOOR_Y - 14.0) {
+                player.pos.set(CLOUDS.TUBE_X, CLOUDS.SPAWN_Y + 1.5, CLOUDS.TUBE_Z - 5.2);
+                player.vel.set(0, 0, 0);
+            }
+        } else if (!isPositionInCitySafeZone(player.pos)) {
+            const dist = Math.hypot(player.pos.x, player.pos.z);
+            const nearTunnelOpening = player.pos.x < -27.5 && player.pos.z > 18.8 && player.pos.z < 25.2;
+            if (!nearTunnelOpening && dist > CONFIG.WORLD_RADIUS) {
+                const s = CONFIG.WORLD_RADIUS / dist;
+                player.pos.x *= s;
+                player.pos.z *= s;
+            }
+            if (player.pos.y < -15.0) {
+                respawnAtStump();
+            }
+        }
+
+        camera.position.set(player.pos.x, player.pos.y + CONFIG.EYE_HEIGHT, player.pos.z);
+        enforceCameraUpright(player.yaw, player.pitch);
+
+        updateFirstPersonArmMesh(leftArm);
+        updateFirstPersonArmMesh(rightArm);
     }
 
     function levelCameraHorizon() {
         enforceCameraUpright(player.yaw, 0);
+        sfx.playTone(300, 420, 0.06, 'sine', 0.06);
     }
 
     function respawnAtStump() {
-        releaseHeldShopItem(leftArm, false);
-        releaseHeldShopItem(rightArm, false);
-        const sx = -24, sz = 22;
-        player.pos.set(sx, STUMP_FLOOR_Y + 0.75, sz);
+        [leftArm, rightArm].forEach(arm => {
+            arm.isGrabbing = false;
+            arm.inContact = false;
+            releaseHeldShopItem(arm, false);
+            releaseGliderFromArm(arm);
+        });
+
+        player.pos.set(-24, STUMP_FLOOR_Y + 0.75, 22);
         player.vel.set(0, 0, 0);
-        leftArm.isGrabbing = false;
-        rightArm.isGrabbing = false;
-        enforceCameraUpright(0, 0);
+        player.onGround = false;
+        player.inWindStream = false;
+        player.activeGlider = null;
+
+        if (camera) {
+            camera.position.set(player.pos.x, player.pos.y + CONFIG.EYE_HEIGHT, player.pos.z);
+            enforceCameraUpright(-Math.PI * 0.25, 0);
+        }
+
+        sfx.playTone(260, 390, 0.1, 'triangle', 0.1);
+        showToast('Returned to The Stump');
     }
 
     // ------------------------------------------------------------------------
-    // 9. SMARTER AI GORILLA MOVEMENT & INFECTION TAG ROUND LOGIC
+    // 9. AI GORILLAS & INFECTION TAG ROUND MANAGER
     // ------------------------------------------------------------------------
-    function probeBotClearance(pos, yaw, distAhead, heightOff) {
-        _botProbePos.set(
-            pos.x + Math.sin(yaw) * distAhead,
-            pos.y + heightOff,
-            pos.z + Math.cos(yaw) * distAhead
-        );
-        return queryWorldCollision(_botProbePos, 0.56);
-    }
-
-    function computeBotSteering(bot, dt) {
-        let goalX = Math.cos(bot.wanderAngle) * 20;
-        let goalZ = Math.sin(bot.wanderAngle) * 20;
-        let goalY = bot.pos.y;
-        let hasActiveTarget = false;
-        let targetDist = Infinity;
-        let urgency = 0.45;
-        let shouldClimb = false;
-
-        if (gameMode === 'tag') {
-            if (bot.isLava) {
-                let bestScore = Infinity;
-                let targetPos = null, targetVel = null;
-
-                if (!playerIsLava && !isPositionInCitySafeZone(player.pos)) {
-                    const d = Math.hypot(player.pos.x - bot.pos.x, player.pos.z - bot.pos.z);
-                    const score = d + Math.max(0, player.pos.y - bot.pos.y) * 1.1;
-                    if (score < bestScore) { bestScore = score; targetDist = d; targetPos = player.pos; targetVel = player.vel; }
-                }
-                for (let j = 0; j < aiGorillas.length; j++) {
-                    const other = aiGorillas[j];
-                    if (other === bot || other.isLava) continue;
-                    const d = Math.hypot(other.pos.x - bot.pos.x, other.pos.z - bot.pos.z);
-                    const score = d + Math.max(0, other.pos.y - bot.pos.y) * 1.1;
-                    if (score < bestScore) { bestScore = score; targetDist = d; targetPos = other.pos; targetVel = other.vel; }
-                }
-
-                if (targetPos) {
-                    hasActiveTarget = true;
-                    urgency = targetDist < 12 ? 1.0 : 0.85;
-                    const leadT = Math.min(0.75, targetDist / 13.5);
-                    goalX = targetPos.x + targetVel.x * leadT;
-                    goalZ = targetPos.z + targetVel.z * leadT;
-                    goalY = targetPos.y;
-
-                    if (goalY > bot.pos.y + 2.2) {
-                        shouldClimb = true;
-                        let bestRamp = null, bestRampCost = Infinity;
-                        for (let r = 0; r < rampWaypoints.length; r++) {
-                            const wp = rampWaypoints[r];
-                            if (wp.top.y >= goalY - 1.5) {
-                                const cost = bot.pos.distanceTo(wp.bottom) + wp.top.distanceTo(targetPos);
-                                if (cost < bestRampCost) { bestRampCost = cost; bestRamp = wp; }
-                            }
-                        }
-                        if (bestRamp && bot.pos.distanceTo(bestRamp.bottom) < targetDist + 6.0) {
-                            goalX = bestRamp.bottom.x;
-                            goalZ = bestRamp.bottom.z;
-                        }
-                    }
-                }
-            } else {
-                let repulseX = 0, repulseZ = 0, nearestThreatDist = 18.0;
-                const addThreat = (tx, tz, tvx, tvz) => {
-                    const dx = bot.pos.x - tx, dz = bot.pos.z - tz;
-                    const d = Math.hypot(dx, dz);
-                    if (d < nearestThreatDist && d > 0.01) {
-                        nearestThreatDist = d;
-                        hasActiveTarget = true;
-                        const weight = Math.pow((18.0 - d) / 18.0, 1.5);
-                        repulseX += (dx / d) * weight * 18.0 - tvx * 0.35;
-                        repulseZ += (dz / d) * weight * 18.0 - tvz * 0.35;
-                    }
-                };
-
-                if (playerIsLava && !isPositionInCitySafeZone(player.pos)) addThreat(player.pos.x, player.pos.z, player.vel.x, player.vel.z);
-                for (let j = 0; j < aiGorillas.length; j++) {
-                    const other = aiGorillas[j];
-                    if (other !== bot && other.isLava) addThreat(other.pos.x, other.pos.z, other.vel.x, other.vel.z);
-                }
-
-                if (hasActiveTarget) {
-                    targetDist = nearestThreatDist;
-                    urgency = nearestThreatDist < 8.5 ? 1.0 : 0.78;
-                    const radialDist = Math.hypot(bot.pos.x, bot.pos.z);
-                    if (radialDist > 31) {
-                        repulseX -= (bot.pos.x / radialDist) * 14.0;
-                        repulseZ -= (bot.pos.z / radialDist) * 14.0;
-                    }
-                    if (nearestThreatDist < 6.5 && bot.jukingTimer <= 0) {
-                        bot.jukingTimer = 0.75;
-                        bot.jukeDir *= -1;
-                    }
-                    if (bot.jukingTimer > 0) {
-                        bot.jukingTimer -= dt;
-                        const perpX = -repulseZ * bot.jukeDir, perpZ = repulseX * bot.jukeDir;
-                        repulseX += perpX * 0.75;
-                        repulseZ += perpZ * 0.75;
-                    }
-                    goalX = bot.pos.x + repulseX;
-                    goalZ = bot.pos.z + repulseZ;
-                    if (nearestThreatDist < 10 && bot.climbSkill > 0.8 && Math.random() < 0.35) shouldClimb = true;
-                }
-            }
-        }
-
-        if (!hasActiveTarget && Math.random() < dt * 0.65) {
-            bot.wanderAngle += (Math.random() - 0.5) * 1.8;
-            goalX = Math.cos(bot.wanderAngle) * 24;
-            goalZ = Math.sin(bot.wanderAngle) * 24;
-        }
-
-        let desiredYaw = Math.atan2(goalX - bot.pos.x, goalZ - bot.pos.z);
-        if (bot.recoverTimer > 0) {
-            bot.recoverTimer -= dt;
-            desiredYaw = bot.recoverYaw;
-        }
-
-        const aheadHit = probeBotClearance(bot.pos, desiredYaw, 1.45, 0.35);
-        const headClear = !probeBotClearance(bot.pos, desiredYaw, 1.45, 1.9).hit;
-        const isRampSlope = aheadHit.hit && aheadHit.normal.y > 0.42;
-
-        if (aheadHit.hit && !isRampSlope) {
-            if (shouldClimb && aheadHit.climbable && bot.pos.y < 18.0) {
-                // Keep facing climbable surface
-            } else if (!headClear || !aheadHit.climbable || !shouldClimb) {
-                const leftFree = !probeBotClearance(bot.pos, desiredYaw + 0.65, 1.65, 0.4).hit;
-                const rightFree = !probeBotClearance(bot.pos, desiredYaw - 0.65, 1.65, 0.4).hit;
-                if (leftFree && !rightFree) desiredYaw += 0.85;
-                else if (rightFree && !leftFree) desiredYaw -= 0.85;
-                else desiredYaw += 1.25 * bot.jukeDir;
-            }
-        }
-
-        return { desiredYaw, targetDist, urgency, shouldClimb, hasActiveTarget };
-    }
-
-    function updateAIGorillas(dt) {
-        if (!shouldShowAIBots()) return;
-
-        aiGorillas.forEach((bot) => {
-            bot.tagCooldown = Math.max(0, bot.tagCooldown - dt);
-            bot.restTimer = Math.max(0, bot.restTimer - dt);
-            bot.lungeCooldown = Math.max(0, bot.lungeCooldown - dt);
-            bot.climbTimer = Math.max(0, bot.climbTimer - dt);
-            bot.hopTimer -= dt;
-
-            // Stuck detector
-            bot.stuckTimer += dt;
-            if (bot.stuckTimer >= 0.75) {
-                const moved = bot.pos.distanceTo(bot.lastCheckPos);
-                bot.lastCheckPos.copy(bot.pos);
-                bot.stuckTimer = 0;
-                if (moved < 0.48 && bot.restTimer <= 0) {
-                    bot.recoverTimer = 0.85;
-                    bot.jukeDir *= -1;
-                    bot.recoverYaw = bot.yaw + (1.4 + Math.random() * 1.1) * bot.jukeDir;
-                    if (bot.onGround) bot.vel.y = Math.max(bot.vel.y, 5.8);
-                }
-            }
-
-            const steer = computeBotSteering(bot, dt);
-            const wobble = steer.urgency > 0.85 ? 0.08 : 0.22;
-            const targetYaw = steer.desiredYaw + Math.sin(performance.now() * 0.0024 + bot.wobbleSeed) * wobble;
-            const yawDiff = Math.atan2(Math.sin(targetYaw - bot.yaw), Math.cos(targetYaw - bot.yaw));
-            bot.yaw += yawDiff * Math.min(1, dt * (steer.urgency > 0.85 ? 7.5 : 4.5));
-
-            // Execute hops, climbs, and lunges ONLY when grounded or gripping a climbable surface
-            const climbProbe = probeBotClearance(bot.pos, bot.yaw, 1.05, 0.35);
-            const touchingClimbableWall = climbProbe.hit && climbProbe.climbable && climbProbe.normal.y < 0.62 && bot.pos.y < 18.5;
-            const canClimbNow = steer.shouldClimb && touchingClimbableWall;
-
-            if (bot.hopTimer <= 0 && bot.restTimer <= 0) {
-                const lavaBoost = bot.isLava ? 1.10 : 1.0;
-
-                if (canClimbNow) {
-                    bot.vel.x = Math.sin(bot.yaw) * 3.2 * bot.speedBias;
-                    bot.vel.z = Math.cos(bot.yaw) * 3.2 * bot.speedBias;
-                    bot.vel.y = (6.8 + bot.climbSkill * 1.0) * lavaBoost;
-                    bot.climbTimer = 0.38;
-                    bot.hopTimer = 0.36 + Math.random() * 0.14;
-                    if (!lowSpecMode) spawnImpactParticles(bot.pos, 0xb45309, 2);
-                } else if (bot.onGround) {
-                    const wantLunge = bot.isLava && steer.hasActiveTarget && steer.targetDist < 5.2 && steer.targetDist > 1.7 && bot.lungeCooldown <= 0;
-                    if (wantLunge) {
-                        const lungeSpeed = 10.4 * bot.speedBias * lavaBoost;
-                        bot.vel.x = Math.sin(bot.yaw) * lungeSpeed;
-                        bot.vel.z = Math.cos(bot.yaw) * lungeSpeed;
-                        bot.vel.y = 5.8;
-                        bot.lungeCooldown = 1.65;
-                        bot.hopTimer = 0.44;
-                    } else {
-                        const baseHop = (bot.isLava ? 7.9 : 7.2) * bot.speedBias * (0.85 + steer.urgency * 0.22);
-                        bot.vel.x = Math.sin(bot.yaw) * baseHop;
-                        bot.vel.z = Math.cos(bot.yaw) * baseHop;
-                        bot.vel.y = 5.2 + Math.random() * 1.0;
-                        bot.hopTimer = (steer.urgency > 0.9 ? 0.36 : 0.48) + Math.random() * 0.20;
-                    }
-
-                    bot.hopsSinceRest++;
-                    if (bot.hopsSinceRest >= 6 + Math.floor(Math.random() * 4)) {
-                        bot.hopsSinceRest = 0;
-                        bot.restTimer = steer.urgency > 0.9 ? (0.28 + Math.random() * 0.25) : (0.55 + Math.random() * 0.45);
-                    }
-                }
-            }
-
-            bot.vel.y += CONFIG.GRAVITY * dt;
-
-            // Substepped capsule collision for bots
-            const bMove = bot.vel.length() * dt;
-            const bSteps = Math.max(1, Math.min(4, Math.ceil(bMove / 0.28)));
-            const bSubDt = dt / bSteps;
-            bot.onGround = false;
-            for (let s = 0; s < bSteps; s++) {
-                bot.pos.addScaledVector(bot.vel, bSubDt);
-                const bRes = resolveCapsuleCollision(bot.pos, bot.vel, 0.65, 0.45, 0.95);
-                if (bRes.onGround) {
-                    bot.onGround = true;
-                    bot.vel.x *= Math.pow(0.84, bSubDt * 60);
-                    bot.vel.z *= Math.pow(0.84, bSubDt * 60);
-                }
-            }
-
-            const bDist = Math.hypot(bot.pos.x, bot.pos.z);
-            if (bDist > CONFIG.WORLD_RADIUS - 2.2) {
-                const sc = (CONFIG.WORLD_RADIUS - 2.2) / bDist;
-                bot.pos.x *= sc;
-                bot.pos.z *= sc;
-                bot.wanderAngle += Math.PI * 0.75;
-            }
-            if (bot.pos.y < -6) {
-                bot.pos.set(0, getTerrainHeight(0, 0) + 1.2, 8);
-                bot.vel.set(0, 0, 0);
-            }
-
-            bot.group.position.copy(bot.pos);
-            bot.group.rotation.y = bot.yaw;
-
-            if (bot.climbTimer > 0) {
-                const climbPump = Math.sin(performance.now() * 0.024 + bot.wobbleSeed) * 0.95;
-                bot.armL.rotation.x = -2.1 + climbPump;
-                bot.armR.rotation.x = -2.1 - climbPump;
-            } else if (bot.lungeCooldown > 1.2) {
-                bot.armL.rotation.x = -1.45;
-                bot.armR.rotation.x = -1.45;
-            } else {
-                const armSwing = Math.sin(performance.now() * 0.009 + bot.wobbleSeed) * 0.55;
-                bot.armL.rotation.x = armSwing;
-                bot.armR.rotation.x = -armSwing;
-            }
-
-            // Infection Tag collision checks
-            if (gameMode === 'tag' && isRunning && roundGraceTimer <= 0 && roundResetCooldown <= 0) {
-                const dPlayer = bot.pos.distanceTo(player.pos);
-                const dLeft = bot.pos.distanceTo(leftArm.worldPos);
-                const dRight = bot.pos.distanceTo(rightArm.worldPos);
-
-                if (playerIsLava && !isPositionInCitySafeZone(player.pos) && !bot.isLava && bot.tagCooldown <= 0) {
-                    if (Math.min(dPlayer, dLeft + 0.15, dRight + 0.15) < 1.85) {
-                        bot.isLava = true;
-                        bot.tagCooldown = 2.0;
-                        applyBotAppearance(bot);
-                        sfx.playTag(false);
-                        spawnImpactParticles(bot.pos, 0xf97316, 12);
-                        showToast(`Tagged ${bot.name}`);
-                        checkRoundComplete();
-                    }
-                } else if (!playerIsLava && !isPositionInCitySafeZone(player.pos) && bot.isLava && player.tagCooldown <= 0 && bot.tagCooldown <= 0) {
-                    if (dPlayer < 1.38) {
-                        playerIsLava = true;
-                        player.tagCooldown = 1.5;
-                        updatePlayerArmAppearance();
-                        document.getElementById('lava-vignette').classList.add('active');
-                        sfx.playTag(true);
-                        spawnImpactParticles(player.pos, 0xef4444, 15);
-                        showToast(`Tagged by ${bot.name}`);
-                        checkRoundComplete();
-                    }
-                } else if (bot.isLava && bot.tagCooldown <= 0) {
-                    for (let j = 0; j < aiGorillas.length; j++) {
-                        const victim = aiGorillas[j];
-                        if (victim === bot || victim.isLava || victim.tagCooldown > 0) continue;
-                        if (bot.pos.distanceTo(victim.pos) < 1.45) {
-                            victim.isLava = true;
-                            victim.tagCooldown = 2.0;
-                            applyBotAppearance(victim);
-                            spawnImpactParticles(victim.pos, 0xf97316, 8);
-                            checkRoundComplete();
-                            break;
-                        }
-                    }
-                }
-            }
-        });
-    }
-
     function getActiveParticipantsCount() {
-        let runners = 0, total = 0;
-        if (!isPositionInCitySafeZone(player.pos)) {
-            total++;
-            if (!playerIsLava) runners++;
-        }
-        net.remotePlayers.forEach(ent => {
-            if (!isPositionInCitySafeZone(ent.pos)) {
-                total++;
-                if (!ent.isLava) runners++;
-            }
-        });
+        let runners = 0;
+        let lava = 0;
+
+        if (playerIsLava) lava++;
+        else runners++;
+
         if (shouldShowAIBots()) {
-            aiGorillas.forEach(bot => {
-                total++;
-                if (!bot.isLava) runners++;
-            });
+            for (let i = 0; i < aiGorillas.length; i++) {
+                if (aiGorillas[i].isLava) lava++;
+                else runners++;
+            }
         }
-        return { runners, total };
+
+        for (const ent of net.remotePlayers.values()) {
+            if (ent.isLava) lava++;
+            else runners++;
+        }
+
+        return { runners, lava, total: runners + lava };
     }
 
     function checkRoundComplete() {
         if (gameMode !== 'tag' || roundResetCooldown > 0) return;
+        if (net.roomCode && !net.isHost) return;
+
         const { runners, total } = getActiveParticipantsCount();
-        if (total > 1 && runners === 0) {
-            roundResetCooldown = 2.6;
-            if (playerIsLava && !isPositionInCitySafeZone(player.pos)) {
+        if (total >= 2 && runners === 0) {
+            roundResetCooldown = 4.0;
+            if (playerIsLava) {
                 playerWins++;
                 sfx.playWin();
-                awardShinyRocks(SHINY_ROCKS_PER_WIN, `Lava Win! +${SHINY_ROCKS_PER_WIN} 💎`);
+                awardShinyRocks(SHINY_ROCKS_PER_WIN, `🔥 Lava Wins! +${SHINY_ROCKS_PER_WIN} 💎`);
             } else {
-                showToast('Round Over');
+                showToast('🔥 All Runners Tagged!');
             }
-            setTimeout(() => { resetTagRound(); }, 2500);
+            if (net.isHost) {
+                sendNetMessageToAll({ type: 'event_toast', text: '🔥 All Runners Tagged! New round soon...' });
+            }
         }
     }
 
@@ -3417,55 +4389,316 @@
         roundGraceTimer = 3.0;
         roundResetCooldown = 0;
 
-        const botsVisible = shouldShowAIBots();
-        const remoteList = Array.from(net.remotePlayers.values());
-        const playerInCity = isPositionInCitySafeZone(player.pos);
-
-        if (remoteList.length > 0 && net.isHost) {
-            const activeRemote = remoteList.filter(r => !isPositionInCitySafeZone(r.pos));
-            const allIds = [...(playerInCity ? [] : [net.myId]), ...activeRemote.map(r => r.peerId)];
-            const chosenLavaId = allIds.length > 0 ? allIds[Math.floor(Math.random() * allIds.length)] : '';
-            playerIsLava = !playerInCity && (chosenLavaId === net.myId);
-            remoteList.forEach(r => {
-                r.isLava = !isPositionInCitySafeZone(r.pos) && (r.peerId === chosenLavaId);
-                r.tagCooldown = 1.5;
-                applyRemotePlayerAppearance(r);
-            });
-            aiGorillas.forEach(b => { b.isLava = false; applyBotAppearance(b); });
-            sendNetMessageToAll({ type: 'round_reset', lavaId: chosenLavaId, banner: 'New Round' });
-        } else if (botsVisible && aiGorillas.length > 0) {
-            if (!playerInCity && Math.random() < 0.25) {
-                playerIsLava = true;
-                aiGorillas.forEach(b => { b.isLava = false; b.tagCooldown = 1.5; applyBotAppearance(b); });
-            } else {
-                const lavaIdx = Math.floor(Math.random() * aiGorillas.length);
-                playerIsLava = false;
-                aiGorillas.forEach((b, idx) => { b.isLava = (idx === lavaIdx); b.tagCooldown = 1.5; applyBotAppearance(b); });
-            }
-        } else {
-            playerIsLava = false;
+        const candidates = [];
+        if (!isPositionInCitySafeZone(player.pos)) {
+            candidates.push({ kind: 'player', id: net.myId, name: net.nickname });
         }
+        if (shouldShowAIBots()) {
+            aiGorillas.forEach((b, idx) => candidates.push({ kind: 'bot', idx, id: 'bot-' + idx, name: b.name }));
+        }
+        net.remotePlayers.forEach((ent, pid) => {
+            if (!isPositionInCitySafeZone(ent.pos)) {
+                candidates.push({ kind: 'remote', id: pid, name: ent.name });
+            }
+        });
 
+        const chosen = candidates.length > 0
+            ? candidates[Math.floor(Math.random() * candidates.length)]
+            : { kind: 'bot', idx: 0, id: 'bot-0', name: aiGorillas[0] ? aiGorillas[0].name : 'BANANA' };
+
+        playerIsLava = chosen.kind === 'player';
+        player.tagCooldown = 1.5;
         document.getElementById('lava-vignette').classList.toggle('active', playerIsLava);
         updatePlayerArmAppearance();
+
+        aiGorillas.forEach((bot, idx) => {
+            bot.isLava = chosen.kind === 'bot' && chosen.idx === idx;
+            bot.tagCooldown = 1.5;
+            applyBotAppearance(bot);
+        });
+
+        net.remotePlayers.forEach((ent, pid) => {
+            ent.isLava = chosen.kind === 'remote' && chosen.id === pid;
+            ent.tagCooldown = 1.5;
+            applyRemotePlayerAppearance(ent);
+        });
+
+        const banner = playerIsLava
+            ? '🔥 You are the Lava Monkey!'
+            : `🔥 ${chosen.name} is the Lava Monkey!`;
+
+        if (net.isHost) {
+            sendNetMessageToAll({ type: 'round_reset', lavaId: chosen.id, banner: `🔥 ${chosen.name} is the Lava Monkey!` });
+        }
+        if (isRunning) showToast(banner);
     }
 
     function updateTagRound(dt) {
-        if (gameMode !== 'tag' || !isRunning) return;
-        if (roundGraceTimer > 0) roundGraceTimer = Math.max(0, roundGraceTimer - dt);
-        if (roundResetCooldown > 0) { roundResetCooldown = Math.max(0, roundResetCooldown - dt); return; }
+        if (gameMode !== 'tag') return;
 
-        if (net.isHost || !net.roomCode) {
-            roundTimeLeft = Math.max(0, roundTimeLeft - dt);
-            if (roundTimeLeft <= 0) {
-                if (!playerIsLava && !isPositionInCitySafeZone(player.pos)) {
-                    playerWins++;
-                    sfx.playWin();
-                    awardShinyRocks(SHINY_ROCKS_PER_WIN, `Runner Win! +${SHINY_ROCKS_PER_WIN} 💎`);
-                } else {
-                    showToast('Time Up');
-                }
+        if (roundGraceTimer > 0) {
+            roundGraceTimer = Math.max(0, roundGraceTimer - dt);
+        }
+
+        if (roundResetCooldown > 0) {
+            roundResetCooldown -= dt;
+            if (roundResetCooldown <= 0) {
                 resetTagRound();
+            }
+            return;
+        }
+
+        if (net.roomCode && !net.isHost) return;
+
+        const { lava, total } = getActiveParticipantsCount();
+        if (roundGraceTimer <= 0 && total >= 2 && lava === 0 && aiGorillas.length > 0 && shouldShowAIBots()) {
+            aiGorillas[0].isLava = true;
+            applyBotAppearance(aiGorillas[0]);
+        }
+
+        roundTimeLeft -= dt;
+        if (roundTimeLeft <= 0) {
+            roundTimeLeft = 0;
+            roundResetCooldown = 4.0;
+            if (!playerIsLava && !isPositionInCitySafeZone(player.pos)) {
+                playerWins++;
+                sfx.playWin();
+                awardShinyRocks(SHINY_ROCKS_PER_WIN, `🏆 Runners Survived! +${SHINY_ROCKS_PER_WIN} 💎`);
+            } else {
+                showToast('🏆 Runners Survived!');
+            }
+            if (net.isHost) {
+                sendNetMessageToAll({ type: 'event_toast', text: '🏆 Runners Survived! New round soon...' });
+            }
+        }
+    }
+
+    function updateAIGorillas(dt) {
+        if (!shouldShowAIBots()) return;
+
+        const playerInForest = !isPositionInCitySafeZone(player.pos) && !isPositionInCloudsArea(player.pos);
+        const canTagNow = gameMode === 'tag' && isRunning && roundGraceTimer <= 0 && roundResetCooldown <= 0;
+        const nowSec = performance.now() * 0.001;
+
+        for (let i = 0; i < aiGorillas.length; i++) {
+            const bot = aiGorillas[i];
+            bot.tagCooldown = Math.max(0, bot.tagCooldown - dt);
+            bot.hopTimer -= dt;
+            bot.lungeCooldown = Math.max(0, bot.lungeCooldown - dt);
+            bot.climbTimer = Math.max(0, bot.climbTimer - dt);
+            bot.jukingTimer -= dt;
+            if (bot.jukingTimer <= 0) {
+                bot.jukingTimer = 1.4 + Math.random() * 1.8;
+                bot.jukeDir = Math.random() < 0.5 ? -1 : 1;
+            }
+
+            // Stuck recovery check
+            bot.stuckTimer += dt;
+            if (bot.stuckTimer >= 1.25) {
+                if (bot.pos.distanceTo(bot.lastCheckPos) < 0.85) {
+                    bot.recoverTimer = 0.9;
+                    bot.recoverYaw = bot.yaw + (Math.random() < 0.5 ? 1.8 : -1.8);
+                }
+                bot.lastCheckPos.copy(bot.pos);
+                bot.stuckTimer = 0;
+            }
+
+            let desiredYaw = bot.wanderAngle;
+            let urgency = 0.72;
+
+            if (bot.recoverTimer > 0) {
+                bot.recoverTimer -= dt;
+                desiredYaw = bot.recoverYaw;
+                urgency = 0.95;
+            } else if (gameMode === 'tag') {
+                if (bot.isLava) {
+                    // Chase nearest non-lava monkey in the Forest
+                    let nearestDist = Infinity;
+                    let targetPos = null;
+
+                    if (playerInForest && !playerIsLava) {
+                        const d = bot.pos.distanceTo(player.pos);
+                        if (d < nearestDist) { nearestDist = d; targetPos = player.pos; }
+                    }
+                    for (let j = 0; j < aiGorillas.length; j++) {
+                        if (j === i || aiGorillas[j].isLava) continue;
+                        const d = bot.pos.distanceTo(aiGorillas[j].pos);
+                        if (d < nearestDist) { nearestDist = d; targetPos = aiGorillas[j].pos; }
+                    }
+                    for (const ent of net.remotePlayers.values()) {
+                        if (ent.isLava || isPositionInCitySafeZone(ent.pos) || isPositionInCloudsArea(ent.pos)) continue;
+                        const d = bot.pos.distanceTo(ent.pos);
+                        if (d < nearestDist) { nearestDist = d; targetPos = ent.pos; }
+                    }
+
+                    if (targetPos) {
+                        desiredYaw = Math.atan2(targetPos.x - bot.pos.x, targetPos.z - bot.pos.z);
+                        urgency = nearestDist < 12 ? 1.08 : 0.96;
+                    } else {
+                        bot.wanderAngle += (Math.random() - 0.5) * 1.4 * dt;
+                        desiredYaw = bot.wanderAngle;
+                    }
+                } else {
+                    // Flee from nearest Lava Monkey
+                    let nearestDist = Infinity;
+                    let threatPos = null;
+
+                    if (playerInForest && playerIsLava) {
+                        const d = bot.pos.distanceTo(player.pos);
+                        if (d < nearestDist) { nearestDist = d; threatPos = player.pos; }
+                    }
+                    for (let j = 0; j < aiGorillas.length; j++) {
+                        if (j === i || !aiGorillas[j].isLava) continue;
+                        const d = bot.pos.distanceTo(aiGorillas[j].pos);
+                        if (d < nearestDist) { nearestDist = d; threatPos = aiGorillas[j].pos; }
+                    }
+                    for (const ent of net.remotePlayers.values()) {
+                        if (!ent.isLava || isPositionInCitySafeZone(ent.pos) || isPositionInCloudsArea(ent.pos)) continue;
+                        const d = bot.pos.distanceTo(ent.pos);
+                        if (d < nearestDist) { nearestDist = d; threatPos = ent.pos; }
+                    }
+
+                    if (threatPos && nearestDist < 22) {
+                        const awayYaw = Math.atan2(bot.pos.x - threatPos.x, bot.pos.z - threatPos.z);
+                        desiredYaw = awayYaw + bot.jukeDir * (nearestDist < 9 ? 0.55 : 0.25);
+                        urgency = nearestDist < 11 ? 1.05 : 0.92;
+                    } else {
+                        bot.wanderAngle += Math.sin(nowSec * 0.7 + bot.wobbleSeed) * 0.9 * dt;
+                        desiredYaw = bot.wanderAngle;
+                        urgency = 0.72;
+                    }
+                }
+            } else {
+                bot.wanderAngle += Math.sin(nowSec * 0.6 + bot.wobbleSeed) * 0.85 * dt;
+                desiredYaw = bot.wanderAngle;
+                urgency = 0.72;
+            }
+
+            // Steer back toward center if approaching forest rim or city cliff
+            const radialDist = Math.hypot(bot.pos.x, bot.pos.z);
+            if (radialDist > 34 || bot.pos.x < -29.5) {
+                desiredYaw = Math.atan2(-bot.pos.x, -bot.pos.z);
+            }
+
+            const yawDiff = Math.atan2(Math.sin(desiredYaw - bot.yaw), Math.cos(desiredYaw - bot.yaw));
+            bot.yaw += yawDiff * Math.min(1, dt * 7.5);
+
+            // Hop locomotion
+            const lavaMult = (gameMode === 'tag' && bot.isLava) ? CONFIG.LAVA_SPEED_MULT : 1.0;
+            if (bot.onGround && bot.hopTimer <= 0) {
+                const fwdX = Math.sin(bot.yaw);
+                const fwdZ = Math.cos(bot.yaw);
+                const hopSpd = (7.4 + Math.random() * 2.2) * urgency * bot.speedBias * lavaMult;
+                const hopUp = 5.8 + Math.random() * 1.8;
+
+                // Probe ahead for climbable obstacle
+                _botProbePos.set(bot.pos.x + fwdX * 1.15, bot.pos.y + 0.5, bot.pos.z + fwdZ * 1.15);
+                const aheadCol = queryWorldCollision(_botProbePos, 0.55);
+                if (aheadCol.hit && aheadCol.normal.y < 0.5) {
+                    if (aheadCol.climbable && Math.random() < bot.climbSkill) {
+                        bot.vel.y = 8.4 * lavaMult;
+                        bot.vel.x = fwdX * hopSpd * 0.55;
+                        bot.vel.z = fwdZ * hopSpd * 0.55;
+                    } else {
+                        bot.yaw += (Math.random() < 0.5 ? 1.2 : -1.2);
+                        bot.vel.x = Math.sin(bot.yaw) * hopSpd;
+                        bot.vel.z = Math.cos(bot.yaw) * hopSpd;
+                        bot.vel.y = hopUp;
+                    }
+                } else {
+                    bot.vel.x = fwdX * hopSpd;
+                    bot.vel.z = fwdZ * hopSpd;
+                    bot.vel.y = hopUp;
+                }
+
+                bot.hopTimer = 0.28 + Math.random() * 0.24;
+            }
+
+            bot.vel.y += CONFIG.GRAVITY * dt;
+            const drag = Math.pow(bot.onGround ? 0.90 : 0.992, dt * 60);
+            bot.vel.x *= drag;
+            bot.vel.z *= drag;
+
+            bot.pos.addScaledVector(bot.vel, dt);
+            const col = resolveCapsuleCollision(bot.pos, bot.vel, 0.58, 0.45, 0.88);
+            bot.onGround = col.onGround;
+
+            // Keep bots inside Forest play area and out of City tunnel
+            const rDist = Math.hypot(bot.pos.x, bot.pos.z);
+            if (rDist > 41.5) {
+                const s = 41.5 / rDist;
+                bot.pos.x *= s;
+                bot.pos.z *= s;
+            }
+            if (bot.pos.x < -31.5) {
+                bot.pos.x = -31.5;
+                bot.vel.x = Math.abs(bot.vel.x) * 0.5;
+            }
+            if (bot.pos.y < -10) {
+                bot.pos.set(0, getTerrainHeight(0, 8) + 1.0, 8);
+                bot.vel.set(0, 0, 0);
+            }
+
+            bot.group.position.copy(bot.pos);
+            bot.group.rotation.y = bot.yaw;
+
+            const armSwing = bot.onGround
+                ? Math.sin(nowSec * 9.0 + bot.wobbleSeed) * 0.35
+                : Math.max(-1.1, Math.min(1.1, -bot.vel.y * 0.11));
+            bot.armL.rotation.x = armSwing;
+            bot.armR.rotation.x = -armSwing;
+
+            // Tagging checks: Bot <-> Player
+            if (canTagNow && playerInForest) {
+                if (bot.isLava && !playerIsLava && player.tagCooldown <= 0 && bot.tagCooldown <= 0) {
+                    if (bot.pos.distanceTo(player.pos) < 1.65) {
+                        playerIsLava = true;
+                        player.tagCooldown = 1.5;
+                        bot.tagCooldown = 1.5;
+                        updatePlayerArmAppearance();
+                        document.getElementById('lava-vignette').classList.add('active');
+                        sfx.playTag(true);
+                        spawnImpactParticles(player.pos, 0xef4444, 16);
+                        showToast(`Tagged by ${bot.name}!`);
+                        checkRoundComplete();
+                    }
+                } else if (playerIsLava && !bot.isLava && bot.tagCooldown <= 0) {
+                    const closest = Math.min(
+                        bot.pos.distanceTo(player.pos),
+                        bot.pos.distanceTo(leftArm.worldPos) + 0.15,
+                        bot.pos.distanceTo(rightArm.worldPos) + 0.15
+                    );
+                    if (closest < 1.9) {
+                        bot.isLava = true;
+                        bot.tagCooldown = 1.5;
+                        applyBotAppearance(bot);
+                        sfx.playTag(false);
+                        spawnImpactParticles(bot.pos, 0xf97316, 14);
+                        showToast(`Tagged ${bot.name}!`);
+                        checkRoundComplete();
+                    }
+                }
+            }
+        }
+
+        // Tagging checks: Bot <-> Bot
+        if (canTagNow) {
+            for (let i = 0; i < aiGorillas.length; i++) {
+                const a = aiGorillas[i];
+                if (!a.isLava || a.tagCooldown > 0) continue;
+                for (let j = 0; j < aiGorillas.length; j++) {
+                    if (i === j) continue;
+                    const b = aiGorillas[j];
+                    if (b.isLava || b.tagCooldown > 0) continue;
+                    if (a.pos.distanceTo(b.pos) < 1.65) {
+                        b.isLava = true;
+                        b.tagCooldown = 1.5;
+                        a.tagCooldown = 1.2;
+                        applyBotAppearance(b);
+                        spawnImpactParticles(b.pos, 0xf97316, 10);
+                        checkRoundComplete();
+                    }
+                }
             }
         }
     }
@@ -3478,10 +4711,18 @@
         const dotEl = document.getElementById(dotId);
         if (!stateEl || !dotEl) return;
 
-        if (arm.isGrabbing || arm.heldShopItem) {
+        if (arm.heldGlider) {
+            stateEl.textContent = 'GLIDE!';
+            stateEl.className = 'text-[10px] font-bold uppercase text-sky-300';
+            dotEl.className = 'w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]';
+        } else if (arm.isGrabbing || arm.heldShopItem) {
             stateEl.textContent = 'GRAB!';
             stateEl.className = 'text-[10px] font-bold uppercase text-amber-300';
             dotEl.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]';
+        } else if (player.inWindStream && !arm.inContact && (arm.side < 0 ? keys['KeyS'] : keys['ArrowDown'])) {
+            stateEl.textContent = 'Wind';
+            stateEl.className = 'text-[10px] font-bold uppercase text-cyan-300';
+            dotEl.className = 'w-2.5 h-2.5 rounded-full bg-cyan-300 shadow-[0_0_8px_#67e8f9]';
         } else if (arm.isFist) {
             stateEl.textContent = 'Fist';
             stateEl.className = 'text-[10px] font-bold uppercase text-orange-300';
@@ -3495,6 +4736,8 @@
 
     function updateHUD() {
         const inCitySafe = isPositionInCitySafeZone(player.pos);
+        const inClouds = isPositionInCloudsArea(player.pos);
+
         if (inCitySafe && playerIsLava) {
             playerIsLava = false;
             document.getElementById('lava-vignette').classList.remove('active');
@@ -3504,8 +4747,11 @@
 
         const badge = document.getElementById('status-badge');
         if (inCitySafe) {
-            badge.textContent = '🏙️ City';
+            badge.textContent = isPositionInCityCloudsVestibule(player.pos) ? '🌪️ Wind Tunnel' : '🏙️ City';
             badge.className = 'px-2.5 py-1 rounded-xl text-xs font-bold uppercase tracking-wider bg-cyan-600 text-white shadow';
+        } else if (inClouds && gameMode === 'free') {
+            badge.textContent = '☁️ Clouds';
+            badge.className = 'px-2.5 py-1 rounded-xl text-xs font-bold uppercase tracking-wider bg-sky-500 text-white shadow';
         } else if (gameMode === 'free') {
             badge.textContent = '🌿 Free Roam';
             badge.className = 'px-2.5 py-1 rounded-xl text-xs font-bold uppercase tracking-wider bg-sky-600 text-white shadow';
@@ -3513,12 +4759,26 @@
             badge.textContent = '🔥 Lava Monkey';
             badge.className = 'px-2.5 py-1 rounded-xl text-xs font-bold uppercase tracking-wider bg-red-600 text-white shadow';
         } else {
-            badge.textContent = '🦍 Runner';
-            badge.className = 'px-2.5 py-1 rounded-xl text-xs font-bold uppercase tracking-wider bg-emerald-600 text-white shadow';
+            badge.textContent = inClouds ? '☁️ Clouds Runner' : '🦍 Runner';
+            badge.className = inClouds
+                ? 'px-2.5 py-1 rounded-xl text-xs font-bold uppercase tracking-wider bg-sky-500 text-white shadow'
+                : 'px-2.5 py-1 rounded-xl text-xs font-bold uppercase tracking-wider bg-emerald-600 text-white shadow';
         }
 
         let nearestName = 'Redwood Forest';
-        if (isPositionInCityPlaza(player.pos)) {
+        if (isPositionInsideUpdraftShaft(player.pos)) {
+            nearestName = 'Clouds Wind Tunnel';
+        } else if (inClouds) {
+            nearestName = player.pos.y < CLOUDS.FLOOR_Y + 4.5 ? 'Giant Cloud Floor' : 'Clouds Sky';
+            let nearestD = Infinity;
+            for (let i = 0; i < cloudsLandmarks.length; i++) {
+                const lm = cloudsLandmarks[i];
+                const d = Math.hypot(player.pos.x - lm.x, player.pos.z - lm.z);
+                if (d < lm.radius && d < nearestD) { nearestD = d; nearestName = lm.name; }
+            }
+        } else if (isPositionInCityCloudsVestibule(player.pos)) {
+            nearestName = 'Clouds Wind Tunnel';
+        } else if (isPositionInCityPlaza(player.pos)) {
             nearestName = (player.pos.x <= -84.0 && player.pos.z >= 10 && player.pos.z <= 34) ? 'Nice Gorilla Store' : 'Gorilla City';
         } else if (isPositionInCityTunnel(player.pos)) {
             nearestName = 'City Tunnel';
@@ -3637,7 +4897,8 @@
         scene.background = new THREE.Color(0x7cc7f7);
         scene.fog = new THREE.Fog(0x8fd3f8, 36, 118);
 
-        camera = new THREE.PerspectiveCamera(76, window.innerWidth / window.innerHeight, 0.1, 190);
+        // Far plane of 260 keeps Clouds skyline crisp while keeping Forest & Clouds (440 units apart) completely isolated
+        camera = new THREE.PerspectiveCamera(76, window.innerWidth / window.innerHeight, 0.1, 260);
         enforceCameraUpright(0, 0);
 
         renderer = new THREE.WebGLRenderer({
@@ -3659,13 +4920,14 @@
         sunLight.shadow.mapSize.width = 1024;
         sunLight.shadow.mapSize.height = 1024;
         sunLight.shadow.camera.near = 5;
-        sunLight.shadow.camera.far = 140;
-        const d = 55;
+        sunLight.shadow.camera.far = 160;
+        const d = 68;
         sunLight.shadow.camera.left = -d;
         sunLight.shadow.camera.right = d;
         sunLight.shadow.camera.top = d;
         sunLight.shadow.camera.bottom = -d;
         scene.add(sunLight);
+        scene.add(sunLight.target);
 
         createMaterials();
         buildForestMap();
@@ -3709,6 +4971,8 @@
 
         isRunning = true;
         enforceCameraUpright(player.yaw, 0);
+        if (pointerLockEnabled) requestPointerLockSafe();
+        updatePointerLockButton();
     }
 
     function openMenu() {
@@ -3723,12 +4987,34 @@
         document.getElementById('touch-controls').classList.add('hidden');
     }
 
+    function updatePointerLockButton() {
+        const btn = document.getElementById('btn-pointer-lock');
+        if (!btn) return;
+        if (isPointerLocked) btn.textContent = 'Lock: ON (L)';
+        else if (pointerLockEnabled) btn.textContent = 'Click to Lock (L)';
+        else btn.textContent = 'Lock: OFF (L)';
+    }
+
+    function requestPointerLockSafe() {
+        if (!renderer || !renderer.domElement || typeof renderer.domElement.requestPointerLock !== 'function') return;
+        try {
+            const res = renderer.domElement.requestPointerLock();
+            if (res && typeof res.catch === 'function') res.catch(() => {});
+        } catch (_) {}
+    }
+
     function togglePointerLock() {
         if (!renderer || !renderer.domElement) return;
         try {
-            if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
-            else renderer.domElement.requestPointerLock();
+            if (document.pointerLockElement === renderer.domElement) {
+                pointerLockEnabled = false;
+                document.exitPointerLock();
+            } else {
+                pointerLockEnabled = true;
+                requestPointerLockSafe();
+            }
         } catch (_) {}
+        updatePointerLockButton();
     }
 
     function bindUIEvents() {
@@ -3896,14 +5182,16 @@
 
         document.addEventListener('pointerlockchange', () => {
             isPointerLocked = !!(renderer && document.pointerLockElement === renderer.domElement);
-            const btn = document.getElementById('btn-pointer-lock');
-            if (btn) btn.textContent = isPointerLocked ? 'Unlock (ESC)' : 'Look (L)';
+            updatePointerLockButton();
         });
 
         const mount = document.getElementById('canvas-mount');
         mount.addEventListener('mousedown', (e) => {
             if (!isRunning) return;
             sfx.ensureCtx();
+            if (pointerLockEnabled && !isPointerLocked) {
+                requestPointerLockSafe();
+            }
             isMouseDragging = true;
             lastMouseX = e.clientX;
             lastMouseY = e.clientY;
@@ -3985,7 +5273,9 @@
         }
 
         if (isRunning) {
+            updateWindZonesAndTeleporters(dt, now);
             stepPlayerPhysics(dt);
+            updateHangGliders(dt);
             updateAIGorillas(dt);
             updateNetworkSync(dt);
             updateTagRound(dt);
@@ -3998,6 +5288,7 @@
             camera.position.set(Math.cos(t) * 29, 13.5 + Math.sin(t * 2) * 1.5, Math.sin(t) * 29);
             camera.lookAt(0, 6.5, 0);
             camera.rotation.z = 0;
+            updateWindZonesAndTeleporters(dt, now);
             updateAIGorillas(dt);
             updateNetworkSync(dt);
             updateShopDisplaysAndMirror(now);
